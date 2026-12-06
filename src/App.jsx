@@ -1,0 +1,29 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { useAuth } from './lib/auth.jsx';
+import Layout from './components/Layout.jsx';
+import Login from './pages/Login.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Day from './pages/Day.jsx';
+import Syllabus from './pages/Syllabus.jsx';
+import ChapterPage from './pages/Chapter.jsx';
+import History from './pages/History.jsx';
+import Settings from './pages/Settings.jsx';
+
+export default function App() {
+  const { user } = useAuth();
+  if (!user) return <Login />;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="today" element={<Day />} />
+        <Route path="day/:date" element={<Day />} />
+        <Route path="syllabus" element={<Syllabus />} />
+        <Route path="chapter/:id" element={<ChapterPage />} />
+        <Route path="history" element={<History />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

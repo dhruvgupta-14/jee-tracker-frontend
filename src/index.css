@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Surfaces & ink (dark theme) */
+  --color-page: #0b0b0b;
+  --color-surface: #191919;
+  --color-surface-2: #232323;
+  --color-line: #303030;
+  --color-axis: #474747;
+  --color-ink: #efefef;
+  --color-ink-2: #9c9c9c;
+
+  /* Subject identity (validated categorical slots 1-3, dark steps) */
+  --color-physics: #338ced;
+  --color-chemistry: #e76624;
+  --color-maths: #00a888;
+
+  /* Status (always shown with an icon + label) */
+  --color-good: #0aac23;
+  --color-good-text: #53c556;
+  --color-warn: #fbb315;
+  --color-bad: #dc3c3d;
+
+  /* Heatmap ramp (one hue, more = lighter on dark) */
+  --color-heat-0: #262626;
+  --color-heat-1: #0f4a96;
+  --color-heat-2: #1b64be;
+  --color-heat-3: #338ced;
+  --color-heat-4: #84b9f3;
+}
+
+/* Base styles live in layers so Tailwind utilities can override them. */
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-page);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    border-radius: 0.625rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-page);
+    padding: 0.55rem 0.75rem;
+    outline: none;
+  }
+  .field:focus {
+    border-color: var(--color-ink-2);
+  }
+  .field:disabled {
+    opacity: 0.7;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.25rem);
+  }
+}
