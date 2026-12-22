@@ -6,6 +6,7 @@ import { setChapterNote, setLecture, setStage, useApiMutation, useChapter } from
 import { BRANCH_LABEL, STAGE_STATUS, STAGES, SUBJECT } from '../lib/constants.js';
 import { fmtLongDate, todayStr } from '../lib/dates.js';
 import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, ProgressBar, Segmented, StageIcon, SubjectLabel } from '../components/ui.jsx';
+import ExamLog from '../components/ExamLog.jsx';
 import Comments from '../components/Comments.jsx';
 
 function StageRow({ ch, stage, canEdit }) {
@@ -191,11 +192,12 @@ export default function ChapterPage() {
       <Card title="Chapter milestones" subtitle={ch.lecturesDone === ch.totalLectures && ch.stages.shortNotes.status !== 'done' ? 'All lectures watched. Prepare your short notes.' : ''}>
         <div className="divide-y divide-white/10">
           {STAGES.map((s) => (
-            <StageRow key={s.id} ch={ch} stage={s} canEdit={canEdit} />
+            <StageRow key={ch.id + s.id} ch={ch} stage={s} canEdit={canEdit} />
           ))}
         </div>
       </Card>
 
+      <ExamLog key={ch.id} chapter={ch}/>
       {/* Chapter note */}
       <Card title="Chapter notes" subtitle="Anything about this chapter: weak topics, formulas, doubts">
         <NoteEditor
@@ -220,7 +222,7 @@ export default function ChapterPage() {
         </Card>
       )}
 
-      <Comments targetType="chapter" targetId={ch.id} />
+      <Comments key={ch.id} targetType="chapter" targetId={ch.id} />
     </div>
   );
 }
