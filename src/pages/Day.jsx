@@ -13,6 +13,7 @@ import {
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
 import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
+import Tasks from '../components/Tasks.jsx';
 import Comments from '../components/Comments.jsx';
 
 function nextLectureNo(ch) {
@@ -297,6 +298,7 @@ export default function Day() {
 
       {day.data && chapters.data && (
         <>
+          <Tasks key={date} date={date} />
           <section className="space-y-3">
             <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>
             {SUBJECTS.map((s) => (

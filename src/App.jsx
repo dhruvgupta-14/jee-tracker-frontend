@@ -8,6 +8,7 @@ import Syllabus from './pages/Syllabus.jsx';
 import ChapterPage from './pages/Chapter.jsx';
 import History from './pages/History.jsx';
 import Baseline from './pages/Baseline.jsx';
+import Tasks from './components/Tasks.jsx';
 import Schedule from './pages/Schedule.jsx';
 import Settings from './pages/Settings.jsx';
 
@@ -18,6 +19,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="tasks" element={<Tasks full />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="today" element={<Day />} />
         <Route path="day/:date" element={<Day />} />

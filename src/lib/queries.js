@@ -67,3 +67,4 @@ export const postComment = (body) => api('/comments', { method: 'POST', body });
 export const deleteComment = (id) => api(`/comments/${id}`, { method: 'DELETE' });
 
 export const useSchedule = () => useQuery({ queryKey: ['schedule'], queryFn: () => api('/schedule') });
+export const useTasks = () => useQuery({ queryKey: ['tasks'], queryFn: () => api('/tasks').then(r => r.tasks) });
