@@ -29,7 +29,7 @@ function currentChapter(chs) {
   for (const c of unfinished) {
     if (c.lastLectureAt && (!best || c.lastLectureAt > best.lastLectureAt)) best = c;
   }
-  return best || unfinished[0] || null;
+  return best || unfinished.find((c) => c.ongoing) || unfinished[0] || null;
 }
 
 function LectureSlot({ subject, date, day, chapters, isStudent }) {

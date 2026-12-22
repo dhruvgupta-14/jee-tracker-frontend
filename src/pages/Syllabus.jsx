@@ -18,6 +18,7 @@ function ChapterRow({ c }) {
           </div>
           <ProgressBar value={c.lecturesDone} max={c.totalLectures} color={color} height={5} label={`${c.name} lectures`} />
           <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {c.ongoing && <span className="text-[11px] font-medium text-warn">Ongoing</span>}
             {STAGES.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1 text-[11px] text-ink-2">
                 <StageIcon status={c.stages[s.id].status} size={13} />
@@ -76,7 +77,7 @@ export default function Syllabus() {
           <div className="space-y-1.5 px-1">
             <div className="flex justify-between text-xs text-ink-2">
               <span>
-                {chs.length} chapters · {chs.filter((c) => c.lecturesDone >= c.totalLectures).length} lectures complete
+                All lectures watched in {chs.filter((c) => c.lecturesDone >= c.totalLectures).length}/{chs.length} chapters
               </span>
               <span className="tabular text-ink">
                 {done} / {total} lectures

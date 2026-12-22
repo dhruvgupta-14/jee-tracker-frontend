@@ -100,6 +100,7 @@ export default function ChapterPage() {
         <p className="text-xs text-ink-2">
           <SubjectLabel id={ch.subject} />
           {ch.branch && ` · ${BRANCH_LABEL[ch.branch]}`} · Class {ch.classLevel}
+          {ch.ongoing && ' · Ongoing'}
         </p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight">{ch.name}</h1>
         <div className="mt-3 flex items-center gap-3">
@@ -149,7 +150,7 @@ export default function ChapterPage() {
               <div>
                 <p className="text-sm font-medium">Lecture {selected.no}</p>
                 <p className="text-xs text-ink-2">
-                  {selected.done ? `Watched on ${fmtLongDate(selected.doneOn)}` : 'Not watched yet'}
+                  {!selected.done ? 'Not watched yet' : selected.doneOn ? `Watched on ${fmtLongDate(selected.doneOn)}` : 'Watched · date unknown'}
                 </p>
               </div>
               {isStudent && (
