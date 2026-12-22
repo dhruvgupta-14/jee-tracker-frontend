@@ -46,7 +46,7 @@ export function WeeklyReview() {
   const changes = useQuery({ queryKey: ['changes'], queryFn: () => api('/changes') });
   if (error) return <ErrorBox error={error}/>;
   if (!data) return <Loading/>;
-  return <div className="space-y-4">
+  return <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
     <Card title="Weekly review" subtitle={fmtDate(week) + ' – ' + fmtDate(addDays(week,6))}>
       <div className="mb-3 flex justify-between text-xs">
         <button onClick={() => setWeek(addDays(week,-7))}>← Previous</button>
@@ -60,7 +60,7 @@ export function WeeklyReview() {
           <p className="text-xs text-ink-2">{name}</p><p className="whitespace-pre-wrap break-words">{review[k]}</p>
         </div>)}
     </Card>
-    <Card title="Recent changes" subtitle="Last 50 edits across both accounts">
+    <Card className="max-h-[75dvh] overflow-y-auto" title="Recent changes" subtitle="Last 50 edits across both accounts">
       {changes.error && <ErrorBox error={changes.error}/>}
       {changes.data?.changes.map(c => <div key={c._id} className="border-b border-line py-2 text-sm">
         <p className="break-words">{c.label || c.path.replace('/api/', '')}</p>

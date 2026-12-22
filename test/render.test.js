@@ -38,6 +38,12 @@ test('student and mentor routes render with saved data', async t => {
   set(['study','demo'],[]);
   query.setQueryDefaults(['days'],{initialData:[]});
   globalThis.window = { matchMedia: () => ({matches:false}) };
+  function render(path) {
+    return renderToString(h(QueryClientProvider,{client:query},
+      h(MemoryRouter,{initialEntries:[path]},h(AuthProvider,null,h(App)))));
+  }
+  globalThis.localStorage = { getItem: () => null };
+  assert.match(render('/'), /Show password/);
   for (const role of ['student','viewer']) {
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
@@ -45,10 +51,18 @@ test('student and mentor routes render with saved data', async t => {
       '/chapter/demo':'Exam practice','/analytics':'Focused hours','/review':'Weekly review',
       '/tasks':'All tasks','/baseline':'Earlier work','/history':'History','/settings':'Settings',
     })) {
-      const markup = renderToString(h(QueryClientProvider,{client:query},
-        h(MemoryRouter,{initialEntries:[path]},h(AuthProvider,null,h(App)))));
+      const markup = render(path);
+      assert.match(markup, /aria-label="Mobile navigation"/);
+      assert.match(markup, /aria-label="Workspace"/);
       assert.ok(markup.toLowerCase().includes(label.toLowerCase()),role+' '+path+' expected '+label);
     }
+    const day = render('/today');
+    assert.match(day, /Daily progress/);
+    assert.match(day, /<details class="session">/);
+    assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
+    assert.match(render('/syllabus?s=physics&filter=Complete'), /No matching chapters/);
+    assert.match(render('/syllabus?s=physics&filter=Ongoing'), /Kinematics/);
+    assert.match(render('/analytics'), /No study time logged/);
   }
   query.clear();
 });

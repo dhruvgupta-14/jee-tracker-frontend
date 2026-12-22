@@ -64,9 +64,10 @@ export default function Baseline() {
   if (error) return <ErrorBox error={error}/>;
   if (!data) return <Loading/>;
   return <div className="space-y-3">
-    <h1 className="text-xl font-semibold">Earlier work</h1>
+    <h1>Earlier work</h1>
     <p className="text-sm text-ink-2">Record past progress without adding study hours or streaks. Dated lectures are locked here.</p>
     <Segmented options={SUBJECTS} value={subject} onChange={setSubject}/>
-    {data.filter(c => c.subject === subject).map(c => <Row key={c.id} chapter={c}/>)}
+    <div className="grid items-start gap-3 md:grid-cols-2">
+    {data.filter(c => c.subject === subject).map(c => <Row key={c.id} chapter={c}/>)}</div>
   </div>;
 }

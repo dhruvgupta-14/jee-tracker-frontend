@@ -120,6 +120,8 @@ export default function ChapterPage() {
         <p className="mt-1 text-xs text-ink-2">Lectures watched · {ch.coreComplete ? 'Core complete' : 'Core requires lectures, practice and short notes'}</p>
       </div>
 
+      <div className="grid items-start gap-4 min-[940px]:grid-cols-2">
+      <div className="space-y-4">
       {/* Lectures */}
       <Card
         title="Lectures"
@@ -132,7 +134,7 @@ export default function ChapterPage() {
           ) : null
         }
       >
-        <div className="grid grid-cols-6 gap-2 sm:grid-cols-10">
+        <div className="grid grid-cols-5 gap-2 min-[390px]:grid-cols-6 sm:grid-cols-8 min-[940px]:grid-cols-6 xl:grid-cols-8">
           {ch.lectures.map((l) => (
             <button
               key={l.no}
@@ -140,7 +142,7 @@ export default function ChapterPage() {
               onClick={() => setSel(sel === l.no ? null : l.no)}
               aria-label={`Lecture ${l.no}${l.done ? ', done' : ''}${l.note ? ', has note' : ''}`}
               className={`tabular relative flex aspect-square items-center justify-center rounded-xl text-sm font-medium transition-colors ${
-                l.done ? 'text-white' : 'bg-page text-ink-2 hover:text-ink'
+                l.done ? 'text-page font-semibold' : 'bg-page text-ink-2 hover:text-ink'
               }`}
               style={{
                 background: l.done ? subj.color : undefined,
@@ -206,6 +208,8 @@ export default function ChapterPage() {
         </div>
       </Card>
 
+      </div>
+      <div className="space-y-4">
       <ExamLog key={ch.id} chapter={ch}/>
       {/* Chapter note */}
       <Card title="Chapter notes" subtitle="Anything about this chapter: weak topics, formulas, doubts">
@@ -232,6 +236,8 @@ export default function ChapterPage() {
       )}
 
       <Comments key={ch.id} targetType="chapter" targetId={ch.id} />
+      </div>
+      </div>
     </div>
   );
 }

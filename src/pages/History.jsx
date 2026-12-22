@@ -43,8 +43,9 @@ export default function History() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">History</h1>
+      <h1>History</h1>
 
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-[1.4fr_1fr]">
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <button className="rounded-xl p-2 text-ink-2 hover:bg-surface-2 hover:text-ink" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
@@ -81,14 +82,14 @@ export default function History() {
                 const total = (d?.lectures || 0) + (d?.practiceDone || 0);
                 const future = date > today;
                 const lv = level(total);
-                const cls = `flex aspect-square flex-col items-center justify-center rounded-xl text-xs ${
+                const cls = `flex min-h-11 sm:aspect-square flex-col items-center justify-center rounded-xl text-xs ${
                   date === today ? 'ring-2 ring-ink' : ''
                 } ${lv >= 3 ? 'text-page' : 'text-ink'}`;
                 const inner = (
                   <>
                     <span className="tabular font-medium">{i + 1}</span>
                     {total > 0 && (
-                      <span className={`tabular text-[9px] ${lv >= 3 ? 'text-page/80' : 'text-ink-2'}`}>
+                      <span className={`tabular text-[9px] sm:text-xs ${lv >= 3 ? 'text-page' : 'text-ink'}`}>
                         {d.lectures}L·{d.practiceDone}P
                       </span>
                     )}
@@ -117,8 +118,8 @@ export default function History() {
       </Card>
 
       {data && (
-        <Card title="This month">
-          <dl className="tabular grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <Card title={title + " totals"}>
+          <dl className="tabular grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-xl bg-page p-3">
               <dt className="text-xs text-ink-2">Active days</dt>
               <dd className="mt-1 text-lg font-semibold">{totals.active}</dd>
@@ -146,6 +147,7 @@ export default function History() {
           </ul>
         </Card>
       )}
+      </div>
     </div>
   );
 }

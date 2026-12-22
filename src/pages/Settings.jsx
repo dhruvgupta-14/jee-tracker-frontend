@@ -50,7 +50,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+      <h1>Settings</h1>
 
       <InstallBanner always />
 

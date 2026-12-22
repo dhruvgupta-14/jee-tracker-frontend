@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import { Check, ChevronLeft, ChevronRight, CircleCheck, Circle, Undo2 } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
+  Circle, Clock3, FlaskConical, NotebookPen, Orbit, Radio, Sigma, Undo2 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import {
   setDayNote,
@@ -12,11 +13,70 @@ import {
 } from '../lib/queries.js';
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
-import { ProgressBar, Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
+import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput } from '../components/ui.jsx';
 import FocusTimer, { finishTimer } from '../components/FocusTimer.jsx';
 import { Guidance } from '../components/Guidance.jsx';
 import Tasks from '../components/Tasks.jsx';
 import Comments from '../components/Comments.jsx';
+
+function SessionRow({ subject, title, description, done, meta, live, children }) {
+  const color = SUBJECT[subject]?.color || 'var(--color-ink-2)';
+  const Icon = { maths: Sigma, physics: Orbit, chemistry: FlaskConical }[subject] || NotebookPen;
+  return <details className="session">
+    <summary className="flex items-center gap-3 py-3.5">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ color, backgroundColor: 'color-mix(in srgb, ' + color + ' 13%, transparent)' }}>
+        <Icon size={20}/>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+          {title}
+          {live && <span className="flex items-center gap-1 text-xs font-medium text-chemistry"><Radio size={13}/> Live</span>}
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-ink-2 sm:text-sm" title={description}>{description}</span>
+      </span>
+      {done ? <CircleCheck aria-label="Done" size={19} className="shrink-0 text-good-text"/> :
+        <span className="tabular text-xs text-ink-2">{meta}</span>}
+      <ChevronDown size={16} className="arrow shrink-0 text-ink-2 transition-transform"/>
+    </summary>
+    {children}
+  </details>;
+}
+
+function SessionProgress({ day, completed, target, date }) {
+  const ratio = target ? completed / target : 0;
+  const minutes = day.lectureMinutes + day.practiceMinutes;
+  const stats = [
+    [BookOpen, 'Lectures', day.lectures.length, day.targets.lecturesPerSubject * SUBJECTS.length],
+    [NotebookPen, 'Practice', day.practice.filter(p => p.done).length, day.targets.practiceSessions],
+    [Clock3, 'Focus time', minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm' : minutes + 'm'],
+  ];
+  return <section className="study-summary flex flex-wrap items-center gap-4 px-4 py-5 sm:gap-6 sm:px-6">
+    <div className="relative grid size-[74px] shrink-0 place-items-center sm:size-24">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff20" strokeWidth="8"/>
+        <circle cx="50" cy="50" r="44" fill="none" stroke="var(--color-accent)" strokeWidth="8"
+          strokeLinecap="round" pathLength="100" strokeDasharray={ratio * 100 + ' 100'} />
+      </svg>
+      <strong className="text-lg tracking-tight sm:text-2xl">{Math.round(ratio * 100)}%</strong>
+    </div>
+    <div className="min-w-0 flex-1">
+      <p className="eyebrow text-accent">Daily progress</p>
+      <h2 className="mt-1 text-lg font-semibold sm:text-xl">{completed} of {target} sessions</h2>
+      <Link to={'/schedule?date=' + date} className="mt-1 inline-flex items-center gap-1 text-sm text-ink-2 hover:text-accent">
+        View schedule <ChevronRight size={14}/>
+      </Link>
+    </div>
+    <dl className="grid w-full grid-cols-3 gap-2 border-t border-white/10 pt-4 sm:w-auto sm:gap-5 sm:border-0 sm:pt-0 xl:gap-10">
+      {stats.map(([Icon, label, value, max]) =>
+        <div key={label}>
+          <dt className="flex items-center gap-1.5 text-xs text-ink-2"><Icon size={14}/>{label}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular sm:text-xl">{value}
+            {max != null && <span className="text-sm font-medium text-ink-2"> / {max}</span>}
+          </dd>
+        </div>)}
+    </dl>
+  </section>;
+}
 
 function nextLectureNo(ch) {
   if (!ch) return null;
@@ -59,16 +119,14 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
   const [minutes, setMinutes] = useState('');
   const mark = useApiMutation(setLecture, { onSuccess: () => setMinutes('') });
 
+  const latest = logged.at(-1);
+  const description = latest
+    ? 'L' + latest.lectureNo + ' · ' + latest.chapterName
+    : selected ? 'L' + nextNo + ' · ' + selected.name : 'All lectures watched';
   return (
-    <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <SubjectLabel id={subject} className="font-semibold" />
-        <span className="tabular flex items-center gap-1.5 text-sm text-ink-2">
-          <span className="text-ink">{logged.length}</span> / {target}
-          {target > 0 && logged.length >= target && <Check size={16} className="text-good-text" aria-label="Target met" />}
-        </span>
-      </div>
-
+    <SessionRow subject={subject} title={subj.label} description={description}
+      done={target > 0 && logged.length >= target} meta={logged.length + '/' + target}
+      live={suggestion?.live && suggestion.date === suggestion.original && !suggestion.done}>
       {suggestion && <div className="mb-3 text-sm">
         <p className="text-ink-2">Suggested · {suggestion.name} L{suggestion.no} {suggestion.done && '✓'}</p>
         {suggestion.live && <a className="text-physics underline" href={suggestion.live.url} target="_blank" rel="noreferrer">
@@ -103,7 +161,7 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
       {canEdit &&
         (chs.length && fallback ? (
           <div className="space-y-2">
-            <select className="field text-sm" value={selected?.id || ''} onChange={(e) => { setChId(e.target.value); setMinutes(''); }}>
+            <select aria-label={subj.label + ' chapter'} className="field text-sm" value={selected?.id || ''} onChange={(e) => { setChId(e.target.value); setMinutes(''); }}>
               {chs.map((c) => (
                 <option key={c.id} value={c.id} disabled={c.lecturesDone >= c.totalLectures}>
                   {c.name} ({c.lecturesDone}/{c.totalLectures}){c.lecturesDone >= c.totalLectures ? ' ✓' : ''}
@@ -129,7 +187,7 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
           <p className="text-sm text-good-text">All {subj.label} lectures done 🎉</p>
         ))}
       {mark.error && <p className="mt-2 text-xs text-[#f07a7b]">{mark.error.message}</p>}
-    </Card>
+    </SessionRow>
   );
 }
 
@@ -144,7 +202,7 @@ const toForm = (p) => ({
   note: p.note,
 });
 
-function PracticeSlot({ p, date, chapters, canEdit }) {
+function PracticeSlot({ p, date, chapters }) {
   const { user } = useAuth();
   const [form, setForm] = useState(() => toForm(p));
   const key = JSON.stringify(toForm(p));
@@ -168,32 +226,14 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
     });
 
   const subjectChapters = chapters.filter((c) => c.subject === form.subject).sort((a, b) => a.order - b.order);
-  const typeLabel = PRACTICE_TYPES.find((t) => t.id === p.type)?.label;
-
-  if (!canEdit) {
-    const bits = [
-      p.subject && SUBJECT[p.subject]?.label,
-      p.chapterName,
-      p.done && typeLabel,
-      p.minutes ? `${p.minutes} min` : null,
-      p.attempted ? `${p.correct}/${p.attempted} correct` : null,
-    ].filter(Boolean);
-    return (
-      <div className="flex items-start gap-3 rounded-xl bg-page p-3">
-        {p.done ? <CircleCheck size={18} className="mt-0.5 text-good-text" /> : <Circle size={18} className="mt-0.5 text-ink-2" />}
-        <div className="min-w-0 text-sm">
-          <p className="font-medium">
-            Session {p.slot} {p.done ? '· Done' : '· Not done'}
-          </p>
-          {bits.length > 0 && <p className="text-ink-2">{bits.join(' · ')}</p>}
-          {p.note && <p className="mt-1 whitespace-pre-wrap">{p.note}</p>}
-        </div>
-      </div>
-    );
-  }
+  const typeLabel = PRACTICE_TYPES.find(t => t.id === form.type)?.label;
+  const chapter = subjectChapters.find(c => c.id === form.chapterId);
+  const summary = [typeLabel, chapter?.name, p.minutes ? p.minutes + ' min' : null].filter(Boolean).join(' · ');
 
   return (
-    <div className="space-y-3 rounded-xl bg-page p-3">
+    <SessionRow subject={form.subject} title={SUBJECT[form.subject]?.label || 'Practice ' + p.slot}
+      description={summary} done={p.done && !dirty} meta={dirty ? 'Unsaved' : 'Slot ' + p.slot}>
+      <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">Session {p.slot}</p>
         <button
@@ -215,7 +255,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <select className="field text-sm" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value, chapterId: '' }))}>
+        <select className="field text-sm" aria-label="Practice subject" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value, chapterId: '' }))}>
           <option value="">Subject…</option>
           {SUBJECTS.map((s) => (
             <option key={s.id} value={s.id}>
@@ -223,7 +263,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
             </option>
           ))}
         </select>
-        <select className="field text-sm" value={form.type} onChange={(e) => set('type')(e.target.value)}>
+        <select className="field text-sm" aria-label="Practice material" value={form.type} onChange={(e) => set('type')(e.target.value)}>
           {PRACTICE_TYPES.map((t) => (
             <option key={t.id} value={t.id}>
               {t.label}
@@ -233,6 +273,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
       </div>
       <select
         className="field text-sm"
+        aria-label="Practice chapter"
         value={form.chapterId}
         disabled={!form.subject}
         onChange={(e) => set('chapterId')(e.target.value)}
@@ -262,6 +303,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
       <textarea
         className="field text-sm"
         rows={2}
+        aria-label="Practice notes"
         placeholder="Note (what you practised, doubts…)"
         value={form.note}
         onChange={(e) => set('note')(e.target.value)}
@@ -277,7 +319,8 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
         </div>
       )}
       {save.error && <p className="text-xs text-[#f07a7b]">{save.error.message}</p>}
-    </div>
+      </div>
+    </SessionRow>
   );
 }
 
@@ -304,22 +347,22 @@ export default function Day() {
   const nextLink = next === today ? '/today' : `/day/${next}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <Link to={`/day/${prev}`} className="rounded-xl p-2 text-ink-2 hover:bg-surface hover:text-ink" aria-label="Previous day">
-          <ChevronLeft size={20} />
-        </Link>
-        <div className="text-center">
-          <h1 className="text-xl font-semibold tracking-tight">{date === today ? 'Today' : fmtDate(date, { weekday: 'long' })}</h1>
-          <p className="text-sm text-ink-2">{fmtDate(date, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <div>
+          <h1>{date === today ? 'Today' : 'Study log'}</h1>
+          <p className="mt-1 text-sm text-ink-2">{fmtDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</p>
         </div>
-        {date < today ? (
-          <Link to={nextLink} className="rounded-xl p-2 text-ink-2 hover:bg-surface hover:text-ink" aria-label="Next day">
-            <ChevronRight size={20} />
+        <div className="flex items-center rounded-xl border border-line bg-surface">
+          <Link to={`/day/${prev}`} className="icon-button" aria-label="Previous day"><ChevronLeft size={19}/></Link>
+          <Link to={date === today ? '/history' : '/today'} aria-label={date === today ? 'Open history' : 'Go to today'}
+            className="grid min-h-10 min-w-9 place-items-center text-xs text-accent">
+            {date === today ? <CalendarDays size={17}/> : 'Today'}
           </Link>
-        ) : (
-          <span className="w-9" />
-        )}
+          {date < today ?
+            <Link to={nextLink} className="icon-button" aria-label="Next day"><ChevronRight size={19}/></Link> :
+            <span className="icon-button opacity-30"><ChevronRight size={19}/></span>}
+        </div>
       </div>
 
       {plan.error && <ErrorBox error={plan.error} onRetry={plan.refetch}/>}
@@ -330,51 +373,41 @@ export default function Day() {
 
       {day.data && chapters.data && (
         <>
-          <Card title={'Study sessions · ' + completed + '/' + target} action={<Link to="/schedule" className="text-sm underline">Plan</Link>} subtitle="Choose your order. Marking done stops the timer. You can also enter minutes manually.">
-            <ProgressBar value={completed} max={target} label="Daily sessions" color="var(--color-maths)"/>
-            <div className="mt-2 flex justify-between text-sm tabular">
-              <span>{day.data.lectures.length} lectures · {day.data.practice.filter(p => p.done).length} practice</span>
-              <strong>{day.data.lectureMinutes + day.data.practiceMinutes} min logged</strong>
+          <SessionProgress day={day.data} completed={completed} target={target} date={date}/>
+          <div className="grid items-start gap-4 min-[900px]:grid-cols-[1.35fr_1fr] xl:gap-5">
+            <div className="space-y-4">
+              <Card title="Lectures" subtitle="Open a subject to log a lecture or start the timer.">
+                <div className="divide-y divide-line">
+                  {SUBJECTS.map(s => (
+                    <LectureSlot key={date + s.id} subject={s.id} date={date} day={day.data}
+                      suggestion={plan.data?.rows.find(r => r.date === date && r.subject === s.id)}
+                      chapters={chapters.data} canEdit={canEdit}/>
+                  ))}
+                </div>
+              </Card>
+              <Card title="Practice" subtitle="Record your time, questions and doubts.">
+                <div className="divide-y divide-line">
+                  {day.data.practice.map(p => {
+                    const subject = SUBJECTS[p.slot - 1]?.id;
+                    const match = plan.data?.rows.find(r => r.date === date && r.subject === subject);
+                    const slot = !p.recorded && match ? { ...p, subject, chapterId: match.chapterId } : p;
+                    return <PracticeSlot key={date + '-' + p.slot} p={slot} date={date} chapters={chapters.data}/>;
+                  })}
+                </div>
+              </Card>
             </div>
-          </Card>
-          {date === today && <Guidance compact/>}
-          <Tasks key={date} date={date} />
-          <section className="space-y-3">
-            <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>
-            {SUBJECTS.map((s) => (
-              <LectureSlot key={date + s.id} suggestion={plan.data?.rows.find(r => r.date === date && r.subject === s.id)} subject={s.id} date={date} day={day.data} chapters={chapters.data} canEdit={canEdit} />
-            ))}
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="px-1 text-sm font-semibold text-ink-2">
-              Practice <span className="font-normal">· {day.data.practice.filter((p) => p.done).length}/{day.data.targets.practiceSessions} done</span>
-            </h2>
-            <Card>
-              <div className="space-y-3">
-                {day.data.practice.map((p) => {
-                  const subject = SUBJECTS[p.slot - 1]?.id;
-                  const match = plan.data?.rows.find(r => r.date === date && r.subject === subject);
-                  const slot = !p.recorded && match ? { ...p, subject, chapterId: match.chapterId } : p;
-                  return (
-                  <PracticeSlot key={date + '-' + p.slot} p={slot} date={date} chapters={chapters.data} canEdit={canEdit} />
-                ); })}
-              </div>
-            </Card>
-          </section>
-
-          <Card title="Day note" subtitle="How did the day go? Anything stuck?">
-            {note.error && <ErrorBox error={note.error}/>}
-            <NoteEditor key={date}
-              value={day.data.dayNote}
-              readOnly={!canEdit}
-              saving={note.isPending}
-              placeholder="e.g. Finished rotation lecture, PYQs on torque were hard…"
-              onSave={(dayNote) => note.mutate({ date, dayNote })}
-            />
-          </Card>
-
-          <Comments key={date} targetType="day" targetId={date} />
+            <aside className="space-y-4">
+              <Tasks key={date} date={date}/>
+              {date === today && <Guidance compact/>}
+              <Card title="Day note" subtitle="What went well? Where did you get stuck?">
+                {note.error && <ErrorBox error={note.error}/>}
+                <NoteEditor key={date} value={day.data.dayNote} readOnly={!canEdit} saving={note.isPending}
+                  placeholder="Add a reflection or a question…"
+                  onSave={dayNote => note.mutate({ date, dayNote })}/>
+              </Card>
+              <Comments key={date} targetType="day" targetId={date}/>
+            </aside>
+          </div>
         </>
       )}
     </div>

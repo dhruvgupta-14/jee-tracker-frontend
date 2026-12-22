@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { fmtDate } from '../lib/dates.js';
 
 const LEVEL_COLORS = [
@@ -23,7 +23,6 @@ const ROW_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
 
 /** GitHub-style activity grid. `days` starts on a Monday and ends today. */
 export default function Heatmap({ days }) {
-  const navigate = useNavigate();
   const scroller = useRef(null);
   const [hover, setHover] = useState(null);
 
@@ -38,17 +37,17 @@ export default function Heatmap({ days }) {
   return (
     <div>
       <div className="flex gap-2">
-        <div className="grid shrink-0 grid-rows-7 gap-[3px] pt-px text-[10px] leading-[14px] text-ink-2">
+        <div className="grid shrink-0 grid-rows-7 gap-[3px] py-1 text-[10px] leading-[18px] text-ink-2">
           {ROW_LABELS.map((l, i) => (
-            <span key={i} className="h-[14px]">
+            <span key={i} className="h-[18px]">
               {l}
             </span>
           ))}
         </div>
-        <div ref={scroller} className="overflow-x-auto pb-1">
-          <div className="flex gap-[3px]">
+        <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto p-1">
+          <div className="flex w-max min-w-full gap-[3px]">
             {weeks.map((week, wi) => (
-              <div key={wi} className="grid grid-rows-7 gap-[3px]">
+              <div key={wi} className="grid flex-1 grid-rows-7 gap-[3px]">
                 {week.map((d) => {
                   const total = d.lectures + d.practice;
                   const isInfo = info?.date === d.date;
@@ -58,11 +57,11 @@ export default function Heatmap({ days }) {
                       type="button"
                       onMouseEnter={() => setHover(d)}
                       onFocus={() => setHover(d)}
-                      onClick={() => (hover?.date === d.date ? navigate(`/day/${d.date}`) : setHover(d))}
-                      onDoubleClick={() => navigate(`/day/${d.date}`)}
+                      onClick={() => setHover(d)}
+                      aria-pressed={isInfo}
                       title={`${fmtDate(d.date)}: ${d.lectures} lectures, ${d.practice} practice`}
                       aria-label={`${fmtDate(d.date)}: ${d.lectures} lectures, ${d.practice} practice sessions`}
-                      className="h-[14px] w-[14px] rounded-[3px]"
+                      className="heat-cell h-[18px] min-w-[18px] rounded-[4px]"
                       style={{
                         background: LEVEL_COLORS[level(total)],
                         outline: isInfo ? '2px solid var(--color-ink)' : 'none',
@@ -93,7 +92,9 @@ export default function Heatmap({ days }) {
           More
         </span>
       </div>
-      <p className="mt-1 text-[11px] text-ink-2">Tap a square to see that day, tap again to open it.</p>
+      {info && <Link className="mt-2 inline-flex items-center py-2 text-sm text-accent" to={'/day/' + info.date}>
+        Open {fmtDate(info.date)} →
+      </Link>}
     </div>
   );
 }

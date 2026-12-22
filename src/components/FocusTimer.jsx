@@ -23,26 +23,45 @@ function elapsed(t) {
   return t.ms + (t.start ? Math.max(0, Date.now() - t.start) : 0);
 }
 
-export default function FocusTimer({ date, id, label, onApply }) {
+function useClock(keySuffix) {
   const { user } = useAuth();
   const [clock, setClock] = useState(() => read(user.id));
   const [, tick] = useState(0);
+  useEffect(() => {
+    const sync = () => setClock(read(user.id));
+    window.addEventListener('storage', sync);
+    window.addEventListener('focuschange', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('focuschange', sync);
+    };
+  }, [user.id]);
+  useEffect(() => {
+    if (!clock?.start || (keySuffix && !clock.key.endsWith(keySuffix))) return;
+    const timer = setInterval(() => tick(n => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [clock, keySuffix]);
+  return { user, clock };
+}
+
+export function ActiveTimer() {
+  const { user, clock } = useClock();
+  if (!clock) return null;
+  const seconds = Math.floor(elapsed(clock) / 1000);
+  return <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-accent/20 bg-accent/10 px-3 py-2 text-sm">
+    <Timer size={17} className="text-accent"/>
+    <span className="mr-auto">{clock.label} · {clock.start ? 'Focusing' : 'Paused'}</span>
+    <strong className="tabular">{Math.floor(seconds / 60)}m {seconds % 60}s</strong>
+    <Button size="sm" variant="ghost" onClick={() => store(user.id, {
+      ...clock, ms: elapsed(clock), start: clock.start ? null : Date.now(),
+    })}>{clock.start ? 'Pause' : 'Resume'}</Button>
+  </div>;
+}
+
+export default function FocusTimer({ date, id, label, onApply }) {
+  const { user, clock } = useClock('/' + date + '/' + id);
   const key = user.id + '/' + date + '/' + id;
   const mine = clock?.key === key;
-  useEffect(() => {
-    const update = () => setClock(read(user.id));
-    window.addEventListener('storage', update);
-    window.addEventListener('focuschange', update);
-    return () => {
-      window.removeEventListener('storage', update);
-      window.removeEventListener('focuschange', update);
-    };
-  }, []);
-  useEffect(() => {
-    if (!mine || !clock.start) return;
-    const timer = setInterval(() => tick(n => n+1), 1000);
-    return () => clearInterval(timer);
-  }, [mine, clock]);
   function write(value) {
     store(user.id, value);
   }

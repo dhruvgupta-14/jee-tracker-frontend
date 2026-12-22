@@ -4,12 +4,12 @@ import { SUBJECT } from '../lib/constants.js';
 
 export function Card({ title, subtitle, action, children, className = '' }) {
   return (
-    <section className={`rounded-2xl border border-white/10 bg-surface p-4 ${className}`}>
+    <section className={`panel rounded-2xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            {title && <h2 className="text-[15px] font-semibold">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}
+          <div className="min-w-0">
+            {title && <h2 className="text-base font-semibold">{title}</h2>}
+            {subtitle && <p className="mt-1 text-xs leading-relaxed text-ink-2">{subtitle}</p>}
           </div>
           {action}
         </div>
@@ -53,17 +53,17 @@ export function SubjectLabel({ id, short = false, className = '' }) {
 }
 
 const BUTTON = {
-  primary: 'bg-ink text-page hover:bg-white disabled:bg-ink-2',
+  primary: 'bg-accent text-page hover:bg-[#99efd9] disabled:bg-ink-2',
   ghost: 'border border-white/10 bg-transparent text-ink hover:bg-surface-2',
   subtle: 'bg-surface-2 text-ink hover:bg-line',
   danger: 'border border-bad/50 text-ink hover:bg-bad/20',
 };
 
 export function Button({ variant = 'primary', size = 'md', className = '', loading, children, ...props }) {
-  const sz = size === 'sm' ? 'px-3 py-1.5 text-sm' : 'px-4 py-2.5 text-sm';
+  const sz = size === 'sm' ? 'min-h-9 px-3 py-1.5 text-sm' : 'px-4 py-2.5 text-sm';
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${sz} ${BUTTON[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${sz} ${BUTTON[variant]} ${className}`}
       {...props}
       disabled={loading || props.disabled}
     >
@@ -121,15 +121,16 @@ export function StageIcon({ status, size = 16 }) {
 
 export function Segmented({ options, value, onChange, disabled }) {
   return (
-    <div className="inline-flex w-full rounded-xl border border-white/10 bg-page p-1">
+    <div className="inline-flex w-full rounded-xl border border-line bg-surface p-1">
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           disabled={disabled}
+          aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
-            value === o.id ? 'bg-surface-2 text-ink shadow' : 'text-ink-2 hover:text-ink'
+          className={`min-h-9 flex-1 rounded-lg px-1.5 py-1.5 text-xs font-medium sm:px-2 sm:text-sm transition-colors ${
+            value === o.id ? 'bg-accent/15 text-accent shadow' : 'text-ink-2 hover:text-ink'
           } disabled:cursor-not-allowed`}
         >
           {o.label}

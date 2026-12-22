@@ -113,13 +113,12 @@ export default function Dashboard() {
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{student ? `${student.name}'s progress` : 'Progress'}</h1>
+          <h1>{student ? `${student.name}'s progress` : 'Progress'}</h1>
           <p className="text-sm text-ink-2">{fmtDate(today.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
         {student && <LastActive student={student} />}
       </div>
 
-      <Guidance/>
       {/* Headline numbers */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Lectures complete" value={`${overall.completion}%`} sub={`${overall.chapters} chapters`} />
@@ -141,6 +140,8 @@ export default function Dashboard() {
         />
       </div>
 
+      <div className="grid gap-4 md:grid-cols-2">
+      <Guidance/>
       {/* Today */}
       <Card
         title="Today"
@@ -184,20 +185,22 @@ export default function Dashboard() {
         </p>
       </Card>
 
+      </div>
       {/* Subjects */}
-      <div className="grid gap-3 md:grid-cols-1">
+      <div className="grid gap-4 min-[1200px]:grid-cols-3">
         {subjects.map((s) => (
           <SubjectCard key={s.subject} s={s} />
         ))}
       </div>
 
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
       {/* Activity */}
       <Card title="Activity" subtitle="Lectures + practice sessions per day">
         <Heatmap days={heatmap} />
       </Card>
 
       {/* Backlog */}
-      <Card title="Backlog" subtitle="Lectures finished · practice or short notes pending">
+      <Card className="max-h-96 overflow-auto" title="Backlog" subtitle="Lectures finished · practice or short notes pending">
         {backlog.length === 0 ? (
           <p className="text-sm text-ink-2">Nothing pending. 👍</p>
         ) : (
@@ -287,6 +290,7 @@ export default function Dashboard() {
           </ul>
         )}
       </Card>
+      </div>
     </div>
   );
 }

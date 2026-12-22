@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { CalendarDays, ChevronLeft, ChevronRight, Radio } from 'lucide-react';
 import { useApiMutation, useSchedule, useChapters } from '../lib/queries.js';
 import { api } from '../lib/api.js';
-import { todayStr, fmtDate, addDays, mondayIndex } from '../lib/dates.js';
+import { isDateStr, todayStr, fmtDate, addDays, mondayIndex } from '../lib/dates.js';
 import { Badge, Card, ErrorBox, Button, Loading, Segmented, SubjectLabel } from '../components/ui.jsx';
 
 function Move({ row, plan, close }) {
@@ -46,11 +46,49 @@ function Reconcile({ row }) {
   </Card>;
 }
 
+function ScheduleCalendar({ date, select, days, rows, today }) {
+  return <Card title={fmtDate(date, { month: 'long', year: 'numeric' })} subtitle="Select a date to see its lectures.">
+    <div className="grid grid-cols-7 gap-1 text-center sm:gap-2">
+      {['M','T','W','T','F','S','S'].map((day,i) => <span key={i} className="pb-1 text-xs text-ink-2">{day}</span>)}
+      {Array.from({length: mondayIndex(days[0])}, (_, i) => <span key={i}/>)}
+      {days.map(d => {
+        const lectures = rows.filter(r => r.date === d);
+        const live = rows.some(r => r.live && r.original === d);
+        return <button key={d} type="button" aria-label={fmtDate(d) + ', ' + lectures.length + ' lectures' + (live ? ', live class' : '')}
+          aria-pressed={date === d} onClick={() => select(d)}
+          className={'flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-lg border text-xs font-medium sm:min-h-14 sm:text-sm ' +
+            (date === d ? 'border-accent bg-accent/15 text-accent' : d === today ? 'border-axis bg-surface-2' : 'border-transparent bg-page hover:bg-surface-2')}>
+          {Number(d.slice(-2))}
+          <span className="flex h-1.5 items-center gap-0.5">
+            {lectures.map(r => <span key={r.id} className="size-1.5 rounded-full"
+              style={{background: 'var(--color-' + r.subject + ')'}}/>)}
+            {live && <span className="size-1.5 rotate-45 bg-ink"/>}
+          </span>
+        </button>;
+      })}
+    </div>
+    <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ink-2">
+      <SubjectLabel id="physics" short/><SubjectLabel id="chemistry" short/><SubjectLabel id="maths" short/>
+      <span className="flex items-center gap-1.5"><span className="size-1.5 rotate-45 bg-ink"/> Live</span>
+    </div>
+  </Card>;
+}
+
 export default function Schedule() {
   const today = todayStr();
-  const [date, setDate] = useState(today);
-  const [view, setView] = useState('Week');
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('date');
+  const date = isDateStr(requested) ? requested : today;
   const [edit, setEdit] = useState('');
+  const views = ['Day', 'Week', 'Month', 'Open'];
+  const view = views.includes(params.get('view')) ? params.get('view') : requested ? 'Day' : 'Week';
+  function navigate(nextDate, nextView) {
+    if (!isDateStr(nextDate)) return;
+    setEdit('');
+    setParams({ date: nextDate, view: nextView }, { replace: true });
+  }
+  const setDate = d => navigate(d, view);
+  const setView = v => navigate(date, v);
   const { data: plan, error, refetch } = useSchedule();
   if (error) return <ErrorBox error={error} onRetry={refetch}/>;
   if (!plan) return <Loading/>;
@@ -62,18 +100,23 @@ export default function Schedule() {
   const offset = dir => setDate(addDays(start, dir > 0 ? count : -1));
   return <div className="space-y-4">
     <div className="flex items-center justify-between">
-      <h1 className="text-xl font-semibold">Ideal schedule</h1>
-      <button className="text-sm underline" onClick={() => { setDate(today); setView('Day'); }}>Today</button>
+      <h1>Ideal schedule</h1>
+      <button className="text-sm underline" onClick={() => navigate(today, 'Day')}>Today</button>
     </div>
     <p className="text-sm text-ink-2">Choose your own order. Moving a recording keeps upcoming live dates fixed.</p>
     {pending && <Reconcile row={pending}/>}
-    <Segmented options={['Day','Week','Month','Open'].map(id => ({ id, label: id }))} value={view} onChange={setView}/>
+    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/50 p-2 md:flex-row md:items-center md:justify-between">
+    <div className="w-full md:max-w-sm"><Segmented options={views.map(id => ({ id, label: id }))} value={view} onChange={setView}/></div>
     {view !== 'Open' && <div className="flex items-center justify-between">
-      <button aria-label="Previous" onClick={() => offset(-1)}><ChevronLeft/></button>
+      <button className="icon-button" aria-label="Previous" onClick={() => offset(-1)}><ChevronLeft/></button>
       <input className="field max-w-48 text-sm" type="date" aria-label="Jump to date" value={date} onChange={e => e.target.value && setDate(e.target.value)}/>
-      <button aria-label="Next" onClick={() => offset(1)}><ChevronRight/></button>
+      <button className="icon-button" aria-label="Next" onClick={() => offset(1)}><ChevronRight/></button>
     </div>}
-    {days.map(d => {
+    </div>
+    <div className={view === 'Month' ? 'grid items-start gap-4 min-[900px]:grid-cols-2' :
+      view === 'Week' ? 'grid items-start gap-4 md:grid-cols-2 min-[1450px]:grid-cols-3' : 'mx-auto max-w-3xl'}>
+    {view === 'Month' && <ScheduleCalendar date={date} days={days} rows={rows} select={setDate} today={today}/>}
+    {(view === 'Month' ? [date] : days).map(d => {
       const items = rows.filter(r => r.date === d || (d && r.live && r.original === d));
       const rest = d && new Date(d + 'T00:00:00Z').getUTCDay() === plan.restDay;
       return <Card key={d} title={d ? fmtDate(d) + (rest ? ' · Rest day' : '') : 'Unscheduled'}
@@ -81,18 +124,19 @@ export default function Schedule() {
         action={d && d <= today && <Link aria-label="Open day" to={'/day/' + d}><CalendarDays size={18}/></Link>}>
         {!items.length && <p className="text-sm text-ink-2">{d ? 'Open for rest or revision' : 'No unscheduled lectures'}</p>}
         <div className="divide-y divide-line">{items.map(r => <div key={r.id} className="py-3 first:pt-0 last:pb-0">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SubjectLabel id={r.subject} className="text-xs"/>
             {r.live && <Badge icon={Radio} tone="warn">{d === r.original ? 'Live' : 'Recording'} · Lesson {r.live.providerLesson}</Badge>}
             {r.done ? <Badge tone="good">Watched {fmtDate(r.doneOn)}</Badge> :
-              (!r.live || r.original < today) && <button className="text-xs underline" onClick={() => setEdit(d + r.id)}>Adjust</button>}
+              (!r.live || r.original < today) && <button className="rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium hover:text-accent" onClick={() => setEdit(d + r.id)}>Adjust</button>}
           </div>
-          <Link className="mt-1 block text-sm font-medium" to={'/chapter/' + r.chapterId}>{r.name} · L{r.no}</Link>
+          <Link className="mt-1 block text-sm font-medium hover:text-accent" to={'/chapter/' + r.chapterId}>{r.name} · L{r.no}</Link>
           {r.live && <a href={r.live.url} target="_blank" rel="noreferrer" className="text-sm text-physics underline">{r.live.title} ↗</a>}
           {r.original !== r.date && <p className="text-xs text-ink-2">Originally {fmtDate(r.original)} · {fmtDate(r.date) || 'Unscheduled'}</p>}
           {edit === d + r.id && <Move key={plan.version} row={r} plan={plan} close={() => setEdit('')}/>}
         </div>)}</div>
       </Card>;
     })}
+    </div>
   </div>;
 }
