@@ -16,7 +16,7 @@ export function addDays(s, n) {
 }
 
 export function isDateStr(s) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+  return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && addDays(s, 0) === s;
 }
 
 /** 0 = Monday ... 6 = Sunday */

@@ -32,11 +32,17 @@ Updates arrive automatically when you redeploy.
 
 | Page | What it shows |
 |---|---|
-| Home | Overall %, streak, today's targets, per-subject progress, pace & projected finish, activity heatmap, backlog, last 7 days, comments |
-| Today | 1 lecture slot per subject + practice sessions + day note (any past day via ‹ ›) |
-| Syllabus | Chapters by subject (Chemistry grouped Physical / Inorganic / Organic) |
-| Chapter | Lecture grid with per-lecture notes, checklist (class notes, sheet, PYQ, short notes), chapter notes, comments |
-| History | Month calendar |
-| Settings | Daily targets, target date, rest day, completion weights, install, log out |
+| Home | Mentor overview, weekly reviews, active doubts and next live class |
+| Today | Student landing page, suggested lectures, practice, timers, tasks and notes |
+| Schedule | Date-based suggestions, live links, preview and move recordings, confirm earlier Ionic work |
+| Syllabus | Core completion, chapter milestones, earlier work editor, exam log and revision |
+| Stats | Focused hours, accuracy, streak, pace, forecast and calendar history |
+| Profile | Daily targets, focus target, rest day, target date, install and logout |
+
+Both users can edit the shared study record. The existing viewer account appears as Mentor and can publish weekly reviews. Open **All tasks** to reschedule, restore or reopen a to-do. Linked tasks reflect the underlying lecture or dated practice slot. Standalone tasks earn no study minutes.
+
+Timers persist in the current browser for each account. Marking a session done uses the running timer. **Use minutes** transfers elapsed minutes to the input before manual saving. Avoid running a second timer on a different device. The server stores saved minutes, not a running clock.
+
+Run `node --test test/render.test.js` to render student and mentor routes with fixtures. Run `npm run build` to check the production PWA.
 
 Change `public/logo.svg` and run `npm run icons` to regenerate the app icons.

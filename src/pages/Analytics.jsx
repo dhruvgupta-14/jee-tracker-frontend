@@ -17,7 +17,7 @@ function Chart({ days, target }) {
   const [metric, select] = useState('minutes');
   const [index, setIndex] = useState(days.length - 1);
   const selected = days[index];
-  const max = Math.max(60, target, ...days.map(d => d[metric] || 0));
+  const max = Math.max(60, metric === 'minutes' ? target : 0, ...days.map(d => d[metric] || 0));
   const x = i => 34 + 292 * i / Math.max(1, days.length-1);
   const y = v => 136 - 116*v/max;
   const pts = days.map((d,i) => d.minutes == null ? null : [x(i),y(d[metric] || 0)]);
@@ -52,7 +52,7 @@ export default function Analytics() {
   const today = todayStr();
   const count = range === 'month' ? +today.slice(8) : +range;
   const start = addDays(today, 1-count);
-  const logs = useDays(start, today);
+  const logs = useDays(count < 7 ? addDays(today,-6) : start, today);
   const settings = useSettings();
   const dashboard = useDashboard();
   const plan = useSchedule();
@@ -65,10 +65,9 @@ export default function Analytics() {
     const rest = new Date(date+'T00:00:00Z').getUTCDay() === prefs.restDay;
     return { date, rest, ...logs.data.find(d => d.date === date) };
   });
-  const timed = days.filter(d => d.minutes != null);
   const complete = days.filter(d => SUBJECTS.every(s => (d.lecturesBySubject?.[s.id] || 0) >= prefs.lecturesPerSubject)
     && d.practiceDone >= prefs.practiceSessions);
-  const lastWeek = timed.filter(d => d.date >= addDays(today,-6));
+  const lastWeek = logs.data.filter(d => d.minutes != null && d.date >= addDays(today,-6));
   const stats = [
     ['Logged time',duration(sum(days,'minutes'))],
     ['Last 7 days · logged days',lastWeek.length ? duration(Math.round(sum(lastWeek,'minutes')/lastWeek.length)) + ' avg' : '—'],

@@ -209,7 +209,7 @@ export default function ChapterPage() {
       <ExamLog key={ch.id} chapter={ch}/>
       {/* Chapter note */}
       <Card title="Chapter notes" subtitle="Anything about this chapter: weak topics, formulas, doubts">
-        <NoteEditor
+        <NoteEditor key={ch.id}
           value={ch.note}
           readOnly={!canEdit}
           saving={note.isPending}

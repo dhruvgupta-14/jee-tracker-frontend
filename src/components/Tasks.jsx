@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUp, Check, Circle, Pencil, Plus, X } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { useApiMutation, useChapters, useTasks } from '../lib/queries.js';
+import { useApiMutation, useChapters, useTasks, useSettings } from '../lib/queries.js';
 import { SUBJECTS } from '../lib/constants.js';
 import { fmtDate, todayStr } from '../lib/dates.js';
 import { Button, Badge, Card, ErrorBox } from './ui.jsx';
@@ -19,6 +19,8 @@ function Editor({ task, date, close }) {
   }));
   const set = patch => setForm(f => ({ ...f, ...patch }));
   const save = useApiMutation(writeTask, { onSuccess: close });
+  const { data: settings } = useSettings();
+  const slots = Math.max(form.practice, settings?.practiceSessions || 3);
   const chapter = chapters.find(c => c.id === form.chapterId);
   function submit(e) {
     e.preventDefault();
@@ -51,7 +53,7 @@ function Editor({ task, date, close }) {
         onChange={e => set({ lecture: Math.max(0, +e.target.value), practice: Math.max(0, -e.target.value) })}>
         <option value="0">Standalone task</option>
         {chapter && form.kind !== 'Practice set' && Array.from({ length: chapter.totalLectures }, (_,i) => <option key={i} value={i+1}>Link lecture {i+1}</option>)}
-        {form.date && [1,2,3].map(n => <option key={-n} value={-n}>Link practice slot {n}</option>)}
+        {form.date && Array.from({ length: slots }, (_,i) => i+1).map(n => <option key={-n} value={-n}>Link practice slot {n}</option>)}
       </select>
       <textarea className="field col-span-2" maxLength={2000} placeholder="Notes or questions" value={form.note} onChange={e => set({ note: e.target.value })}/>
     </div>}

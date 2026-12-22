@@ -4,9 +4,20 @@ import { todayStr } from '../lib/dates.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Button } from './ui.jsx';
 
-const KEY = 'jee.focus';
-function read() {
-  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+function read(userId) {
+  try { return JSON.parse(localStorage.getItem('jee.focus.' + userId) || 'null'); } catch { return null; }
+}
+
+function store(userId, value) {
+  localStorage.setItem('jee.focus.' + userId, JSON.stringify(value));
+  window.dispatchEvent(new Event('focuschange'));
+}
+
+export function finishTimer(userId, date, id) {
+  const t = read(userId);
+  if (t?.key !== userId + '/' + date + '/' + id) return null;
+  store(userId, null);
+  return Math.min(1440, Math.round(elapsed(t) / 60000));
 }
 function elapsed(t) {
   return t.ms + (t.start ? Math.max(0, Date.now() - t.start) : 0);
@@ -14,12 +25,12 @@ function elapsed(t) {
 
 export default function FocusTimer({ date, id, label, onApply }) {
   const { user } = useAuth();
-  const [clock, setClock] = useState(read);
+  const [clock, setClock] = useState(() => read(user.id));
   const [, tick] = useState(0);
   const key = user.id + '/' + date + '/' + id;
   const mine = clock?.key === key;
   useEffect(() => {
-    const update = () => setClock(read());
+    const update = () => setClock(read(user.id));
     window.addEventListener('storage', update);
     window.addEventListener('focuschange', update);
     return () => {
@@ -33,8 +44,7 @@ export default function FocusTimer({ date, id, label, onApply }) {
     return () => clearInterval(timer);
   }, [mine, clock]);
   function write(value) {
-    localStorage.setItem(KEY, JSON.stringify(value));
-    window.dispatchEvent(new Event('focuschange'));
+    store(user.id, value);
   }
   if (!mine && date !== todayStr()) return null;
   if (!mine && clock?.start && clock.key.startsWith(user.id + '/')) {
@@ -44,7 +54,7 @@ export default function FocusTimer({ date, id, label, onApply }) {
   }
   const sec = mine ? Math.floor(elapsed(clock) / 1000) : 0;
   function start() {
-    const existing = read();
+    const existing = read(user.id);
     if (existing && existing.key !== key && existing.key.startsWith(user.id + '/') &&
       !window.confirm('Discard the unsaved timer for ' + existing.label + '?')) return;
     write({ key, label, ms: mine ? clock.ms : 0, start: Date.now() });

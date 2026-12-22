@@ -13,7 +13,7 @@ import {
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
 import { ProgressBar, Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
-import FocusTimer from '../components/FocusTimer.jsx';
+import FocusTimer, { finishTimer } from '../components/FocusTimer.jsx';
 import { Guidance } from '../components/Guidance.jsx';
 import Tasks from '../components/Tasks.jsx';
 import Comments from '../components/Comments.jsx';
@@ -47,6 +47,7 @@ function LectureTime({ l, date }) {
 }
 
 function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
+  const { user } = useAuth();
   const subj = SUBJECT[subject];
   const logged = day.lectures.filter((l) => l.subject === subject);
   const target = day.targets.lecturesPerSubject;
@@ -115,7 +116,11 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
               className="w-full"
               disabled={!nextNo}
               loading={mark.isPending}
-              onClick={() => mark.mutate({ chapterId: selected.id, no: nextNo, done: true, date, minutes: minutes === '' ? null : minutes })}
+              onClick={() => {
+                const timed = finishTimer(user.id, date, selected.id + '-' + nextNo);
+                if (timed !== null) setMinutes(timed);
+                mark.mutate({ chapterId: selected.id, no: nextNo, done: true, date, minutes: timed ?? (minutes === '' ? null : minutes) });
+              }}
             >
               <Check size={16} /> Mark lecture {nextNo} done
             </Button>
@@ -140,6 +145,7 @@ const toForm = (p) => ({
 });
 
 function PracticeSlot({ p, date, chapters, canEdit }) {
+  const { user } = useAuth();
   const [form, setForm] = useState(() => toForm(p));
   const key = JSON.stringify(toForm(p));
   useEffect(() => setForm(toForm(p)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,6 +201,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
           disabled={save.isPending}
           onClick={() => {
             const next = { ...form, done: !form.done };
+            if (next.done) next.minutes = finishTimer(user.id, date, 'practice-' + p.slot) ?? next.minutes;
             setForm(next);
             send(next);
           }}
@@ -323,7 +330,7 @@ export default function Day() {
 
       {day.data && chapters.data && (
         <>
-          <Card title={'Study sessions · ' + completed + '/' + target} action={<Link to="/schedule" className="text-sm underline">Plan</Link>} subtitle="Choose your order. Use timer minutes or enter them manually before saving.">
+          <Card title={'Study sessions · ' + completed + '/' + target} action={<Link to="/schedule" className="text-sm underline">Plan</Link>} subtitle="Choose your order. Marking done stops the timer. You can also enter minutes manually.">
             <ProgressBar value={completed} max={target} label="Daily sessions" color="var(--color-maths)"/>
             <div className="mt-2 flex justify-between text-sm tabular">
               <span>{day.data.lectures.length} lectures · {day.data.practice.filter(p => p.done).length} practice</span>
