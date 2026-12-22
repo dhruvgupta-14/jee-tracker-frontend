@@ -8,17 +8,20 @@ import Syllabus from './pages/Syllabus.jsx';
 import ChapterPage from './pages/Chapter.jsx';
 import History from './pages/History.jsx';
 import Baseline from './pages/Baseline.jsx';
+import Analytics from './pages/Analytics.jsx';
 import Tasks from './components/Tasks.jsx';
 import Schedule from './pages/Schedule.jsx';
 import Settings from './pages/Settings.jsx';
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, isStudent } = useAuth();
   if (!user) return <Login />;
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<Navigate replace to={isStudent ? '/today' : '/home'} />} />
+        <Route path="home" element={<Dashboard />} />
+        <Route path="analytics" element={<Analytics />} />
         <Route path="tasks" element={<Tasks full />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="today" element={<Day />} />

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { BookOpen, CalendarDays, House, LoaderCircle, Settings, SquareCheckBig } from 'lucide-react';
+import { ChartLine, BookOpen, CalendarDays, House, LoaderCircle, Settings, SquareCheckBig } from 'lucide-react';
 import { subscribeSlow } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 
 const NAV = [
-  { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/home', label: 'Home', icon: House },
   { to: '/today', label: 'Today', icon: SquareCheckBig },
-  { to: '/syllabus', label: 'Syllabus', icon: BookOpen },
-  { to: '/history', label: 'History', icon: CalendarDays },
   { to: '/schedule', label: 'Schedule', icon: CalendarDays },
+  { to: '/syllabus', label: 'Syllabus', icon: BookOpen },
+  { to: '/analytics', label: 'Stats', icon: ChartLine },
 ];
 
 function WakeBanner() {

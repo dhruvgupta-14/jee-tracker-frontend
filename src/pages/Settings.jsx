@@ -38,6 +38,7 @@ export default function Settings() {
     e.preventDefault();
     save.mutate(
       {
+        targetMinutes: Number(form.targetMinutes) || 0,
         lecturesPerSubject: Number(form.lecturesPerSubject) || 0,
         practiceSessions: Math.min(6, Math.max(1, Number(form.practiceSessions) || 1)),
         targetDate: form.targetDate || '',
@@ -68,6 +69,9 @@ export default function Settings() {
               </Field>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
+              <Field label="Focus target (min)" hint="0 hides the target line">
+                <NumberInput value={form.targetMinutes ?? 0} onChange={v => set('targetMinutes', v)} max={1440}/>
+              </Field>
               <Field label="Finish Class 11 by" hint="Used for pace & on-track status">
                 <input type="date" className="field" value={form.targetDate || ''} onChange={(e) => set('targetDate', e.target.value)} />
               </Field>
