@@ -22,6 +22,9 @@ export const STAGE_STATUS = [
 export const BRANCH_LABEL = { physical: 'Physical', inorganic: 'Inorganic', organic: 'Organic' };
 
 export const PRACTICE_TYPES = [
+  { id: 'dpp', label: 'DPP' },
+  { id: 'homework', label: 'Homework' },
+  { id: 'module', label: 'Module' },
   { id: 'sheet', label: 'Sheet' },
   { id: 'pyq', label: 'PYQ' },
   { id: 'revision', label: 'Revision' },

@@ -13,6 +13,7 @@ import {
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
 import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
+import FocusTimer from '../components/FocusTimer.jsx';
 import Tasks from '../components/Tasks.jsx';
 import Comments from '../components/Comments.jsx';
 
@@ -33,6 +34,17 @@ function currentChapter(chs) {
   return best || unfinished.find((c) => c.ongoing) || unfinished[0] || null;
 }
 
+function LectureTime({ l, date }) {
+  const [value, setValue] = useState(l.minutes ?? '');
+  const save = useApiMutation(setLecture);
+  return <div className="mt-1 flex items-center gap-2 text-xs">
+    <NumberInput className="max-w-20" aria-label="Recorded lecture minutes" value={value} max={1440} onChange={setValue}/> min
+    {value !== (l.minutes ?? '') && <Button size="sm" loading={save.isPending}
+      onClick={() => save.mutate({ chapterId: l.chapterId, no: l.lectureNo, date, minutes: value === '' ? null : value })}>Save</Button>}
+    {save.error && <ErrorBox error={save.error}/>}
+  </div>;
+}
+
 function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
   const subj = SUBJECT[subject];
   const logged = day.lectures.filter((l) => l.subject === subject);
@@ -42,7 +54,8 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
   const [chId, setChId] = useState('');
   const selected = chs.find((c) => c.id === chId && c.lecturesDone < c.totalLectures) || fallback;
   const nextNo = selected && selected.id === suggestion?.chapterId && !suggestion.done ? suggestion.no : nextLectureNo(selected);
-  const mark = useApiMutation(setLecture);
+  const [minutes, setMinutes] = useState('');
+  const mark = useApiMutation(setLecture, { onSuccess: () => setMinutes('') });
 
   return (
     <Card>
@@ -63,12 +76,12 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
         <ul className="mb-3 space-y-1.5">
           {logged.map((l) => (
             <li key={`${l.chapterId}-${l.lectureNo}`} className="flex items-center justify-between gap-2 rounded-xl bg-page px-3 py-2">
-              <Link to={`/chapter/${l.chapterId}`} className="min-w-0 text-sm">
+              <div className="min-w-0"><Link to={`/chapter/${l.chapterId}`} className="min-w-0 text-sm">
                 <span className="block truncate">{l.chapterName}</span>
                 <span className="text-xs text-ink-2">
                   Lecture {l.lectureNo} · {fmtTime(l.at)}
                 </span>
-              </Link>
+              </Link><LectureTime key={l.minutes} l={l} date={date}/></div>
               {canEdit && (
                 <button
                   className="flex shrink-0 items-center gap-1 text-xs text-ink-2 hover:text-ink"
@@ -88,18 +101,20 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
       {canEdit &&
         (chs.length && fallback ? (
           <div className="space-y-2">
-            <select className="field text-sm" value={selected?.id || ''} onChange={(e) => setChId(e.target.value)}>
+            <select className="field text-sm" value={selected?.id || ''} onChange={(e) => { setChId(e.target.value); setMinutes(''); }}>
               {chs.map((c) => (
                 <option key={c.id} value={c.id} disabled={c.lecturesDone >= c.totalLectures}>
                   {c.name} ({c.lecturesDone}/{c.totalLectures}){c.lecturesDone >= c.totalLectures ? ' ✓' : ''}
                 </option>
               ))}
             </select>
+            <FocusTimer date={date} id={selected.id + '-' + nextNo} label={subj.label + ' L' + nextNo} onApply={setMinutes}/>
+            <NumberInput className="text-sm" placeholder="Focused minutes (optional)" aria-label={subj.label + ' focused minutes'} value={minutes} onChange={setMinutes} max={1440}/>
             <Button
               className="w-full"
               disabled={!nextNo}
               loading={mark.isPending}
-              onClick={() => mark.mutate({ chapterId: selected.id, no: nextNo, done: true, date })}
+              onClick={() => mark.mutate({ chapterId: selected.id, no: nextNo, done: true, date, minutes: minutes === '' ? null : minutes })}
             >
               <Check size={16} /> Mark lecture {nextNo} done
             </Button>
@@ -176,6 +191,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
         <p className="text-sm font-medium">Session {p.slot}</p>
         <button
           type="button"
+          disabled={save.isPending}
           onClick={() => {
             const next = { ...form, done: !form.done };
             setForm(next);
@@ -220,6 +236,7 @@ function PracticeSlot({ p, date, chapters, canEdit }) {
           </option>
         ))}
       </select>
+      <FocusTimer date={date} id={'practice-' + p.slot} label={'Practice ' + p.slot} onApply={set('minutes')}/>
       <div className="grid grid-cols-3 gap-2">
         <label className="space-y-1">
           <span className="text-[11px] text-ink-2">Minutes</span>
@@ -298,6 +315,12 @@ export default function Day() {
 
       {day.data && chapters.data && (
         <>
+          <Card title="Study sessions" subtitle="Choose your order. Use timer minutes or enter them manually before saving.">
+            <div className="flex justify-between text-sm tabular">
+              <span>{day.data.lectures.length} lectures · {day.data.practice.filter(p => p.done).length} practice</span>
+              <strong>{day.data.lectureMinutes + day.data.practiceMinutes} min logged</strong>
+            </div>
+          </Card>
           <Tasks key={date} date={date} />
           <section className="space-y-3">
             <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>
@@ -312,14 +335,19 @@ export default function Day() {
             </h2>
             <Card>
               <div className="space-y-3">
-                {day.data.practice.map((p) => (
-                  <PracticeSlot key={date + '-' + p.slot} p={p} date={date} chapters={chapters.data} canEdit={canEdit} />
-                ))}
+                {day.data.practice.map((p) => {
+                  const subject = SUBJECTS[p.slot - 1]?.id;
+                  const match = plan.data?.rows.find(r => r.date === date && r.subject === subject);
+                  const slot = !p.recorded && match ? { ...p, subject, chapterId: match.chapterId } : p;
+                  return (
+                  <PracticeSlot key={date + '-' + p.slot} p={slot} date={date} chapters={chapters.data} canEdit={canEdit} />
+                ); })}
               </div>
             </Card>
           </section>
 
           <Card title="Day note" subtitle="How did the day go? Anything stuck?">
+            {note.error && <ErrorBox error={note.error}/>}
             <NoteEditor key={date}
               value={day.data.dayNote}
               readOnly={!canEdit}
