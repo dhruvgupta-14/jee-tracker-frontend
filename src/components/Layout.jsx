@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { BookOpen, CalendarDays, House, LoaderCircle, Settings, SquareCheckBig } from 'lucide-react';
 import { subscribeSlow } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -9,7 +9,7 @@ const NAV = [
   { to: '/today', label: 'Today', icon: SquareCheckBig },
   { to: '/syllabus', label: 'Syllabus', icon: BookOpen },
   { to: '/history', label: 'History', icon: CalendarDays },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
 ];
 
 function WakeBanner() {
@@ -34,9 +34,9 @@ export default function Layout() {
             <img src="/logo.svg" alt="" className="h-7 w-7" />
             <span className="font-semibold tracking-tight">JEE Tracker</span>
           </div>
-          <span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-ink-2">
-            {user?.name} · {isStudent ? 'Student' : 'Mentor'}
-          </span>
+          <Link to="/settings" className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-xs text-ink-2">
+            {user?.name} · {isStudent ? 'Student' : 'Mentor'} <Settings size={14}/>
+          </Link>
         </div>
         <WakeBanner />
       </header>

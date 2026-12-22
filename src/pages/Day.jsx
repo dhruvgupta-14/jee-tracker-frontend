@@ -8,7 +8,7 @@ import {
   setPractice,
   useApiMutation,
   useChapters,
-  useDay,
+  useDay, useSchedule,
 } from '../lib/queries.js';
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
@@ -32,15 +32,15 @@ function currentChapter(chs) {
   return best || unfinished.find((c) => c.ongoing) || unfinished[0] || null;
 }
 
-function LectureSlot({ subject, date, day, chapters, canEdit }) {
+function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
   const subj = SUBJECT[subject];
   const logged = day.lectures.filter((l) => l.subject === subject);
   const target = day.targets.lecturesPerSubject;
   const chs = useMemo(() => chapters.filter((c) => c.subject === subject).sort((a, b) => a.order - b.order), [chapters, subject]);
-  const fallback = currentChapter(chs);
+  const fallback = chs.find(c => c.id === suggestion?.chapterId && !suggestion.done) || currentChapter(chs);
   const [chId, setChId] = useState('');
   const selected = chs.find((c) => c.id === chId && c.lecturesDone < c.totalLectures) || fallback;
-  const nextNo = nextLectureNo(selected);
+  const nextNo = selected && selected.id === suggestion?.chapterId && !suggestion.done ? suggestion.no : nextLectureNo(selected);
   const mark = useApiMutation(setLecture);
 
   return (
@@ -53,6 +53,11 @@ function LectureSlot({ subject, date, day, chapters, canEdit }) {
         </span>
       </div>
 
+      {suggestion && <div className="mb-3 text-sm">
+        <p className="text-ink-2">Suggested · {suggestion.name} L{suggestion.no} {suggestion.done && '✓'}</p>
+        {suggestion.live && <a className="text-physics underline" href={suggestion.live.url} target="_blank" rel="noreferrer">
+          Unacademy {suggestion.live.providerLesson} · {suggestion.live.title} ↗</a>}
+      </div>}
       {logged.length > 0 && (
         <ul className="mb-3 space-y-1.5">
           {logged.map((l) => (
@@ -257,6 +262,7 @@ export default function Day() {
   const date = params.date && isDateStr(params.date) ? params.date : today;
   const day = useDay(date);
   const chapters = useChapters();
+  const plan = useSchedule();
   const note = useApiMutation(setDayNote);
 
   if (date > today) return <Navigate to="/today" replace />;
@@ -294,7 +300,7 @@ export default function Day() {
           <section className="space-y-3">
             <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>
             {SUBJECTS.map((s) => (
-              <LectureSlot key={s.id} subject={s.id} date={date} day={day.data} chapters={chapters.data} canEdit={canEdit} />
+              <LectureSlot key={date + s.id} suggestion={plan.data?.rows.find(r => r.date === date && r.subject === s.id)} subject={s.id} date={date} day={day.data} chapters={chapters.data} canEdit={canEdit} />
             ))}
           </section>
 
