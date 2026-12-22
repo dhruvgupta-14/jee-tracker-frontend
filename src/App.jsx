@@ -7,6 +7,7 @@ import Day from './pages/Day.jsx';
 import Syllabus from './pages/Syllabus.jsx';
 import ChapterPage from './pages/Chapter.jsx';
 import History from './pages/History.jsx';
+import Baseline from './pages/Baseline.jsx';
 import Settings from './pages/Settings.jsx';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="syllabus" element={<Syllabus />} />
         <Route path="chapter/:id" element={<ChapterPage />} />
         <Route path="history" element={<History />} />
+        <Route path="baseline" element={<Baseline />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

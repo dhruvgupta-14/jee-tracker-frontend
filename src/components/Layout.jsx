@@ -35,7 +35,7 @@ export default function Layout() {
             <span className="font-semibold tracking-tight">JEE Tracker</span>
           </div>
           <span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-ink-2">
-            {user?.name} · {isStudent ? 'Student' : 'Viewer'}
+            {user?.name} · {isStudent ? 'Student' : 'Mentor'}
           </span>
         </div>
         <WakeBanner />

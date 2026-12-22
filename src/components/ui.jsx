@@ -64,8 +64,8 @@ export function Button({ variant = 'primary', size = 'md', className = '', loadi
   return (
     <button
       className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${sz} ${BUTTON[variant]} ${className}`}
-      disabled={loading || props.disabled}
       {...props}
+      disabled={loading || props.disabled}
     >
       {loading && <LoaderCircle size={16} className="animate-spin" />}
       {children}

@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { saveSettings, useApiMutation, useSettings } from '../lib/queries.js';
-import { STAGES, WEEKDAYS } from '../lib/constants.js';
+import { WEEKDAYS } from '../lib/constants.js';
 import { Button, Card, ErrorBox, Loading, NumberInput } from '../components/ui.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
 
-const WEIGHT_FIELDS = [{ id: 'lectures', label: 'Lectures' }, ...STAGES.map((s) => ({ id: s.id, label: s.label }))];
 
 function Field({ label, hint, children }) {
   return (
@@ -34,19 +33,13 @@ export default function Settings() {
     setSaved(false);
     setForm((f) => ({ ...f, [k]: v }));
   };
-  const setW = (k, v) => {
-    setSaved(false);
-    setForm((f) => ({ ...f, weights: { ...f.weights, [k]: v } }));
-  };
 
   function submit(e) {
     e.preventDefault();
-    const weights = Object.fromEntries(WEIGHT_FIELDS.map((w) => [w.id, Number(form.weights[w.id]) || 0]));
     save.mutate(
       {
         lecturesPerSubject: Number(form.lecturesPerSubject) || 0,
         practiceSessions: Math.min(6, Math.max(1, Number(form.practiceSessions) || 1)),
-        weights,
         targetDate: form.targetDate || '',
         restDay: form.restDay === null || form.restDay === '' ? null : Number(form.restDay),
       },
@@ -95,15 +88,7 @@ export default function Settings() {
             </div>
           </Card>
 
-          <Card title="Chapter completion weights" subtitle="How much each part counts toward a chapter's %">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {WEIGHT_FIELDS.map((w) => (
-                <Field key={w.id} label={w.label}>
-                  <NumberInput value={form.weights[w.id]} onChange={(v) => setW(w.id, v)} max={100} />
-                </Field>
-              ))}
-            </div>
-          </Card>
+          <Card title="Core completion" subtitle="Finish the lectures, assigned practice and short notes for each chapter. Exam questions are tracked separately." />
 
           <div className="flex items-center justify-end gap-3">
             {saved && !dirty && <span className="text-sm text-good-text">Saved</span>}
@@ -120,7 +105,7 @@ export default function Settings() {
           <div className="min-w-0 text-sm">
             <p className="truncate font-medium">{user?.name}</p>
             <p className="truncate text-ink-2">
-              {user?.email} · {isStudent ? 'Student (can edit)' : 'Viewer (read-only + comments)'}
+              {user?.email} · {isStudent ? 'Student (can edit)' : 'Mentor (can edit and guide)'}
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={logout}>

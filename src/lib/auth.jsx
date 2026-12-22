@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, isStudent: user?.role === 'student', login, logout }),
+    () => ({ user, isStudent: user?.role === 'student', isMentor: user?.role === 'viewer', canEdit: Boolean(user), login, logout }),
     [user, login, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -8,7 +8,7 @@ export const SUBJECT = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
 
 export const STAGES = [
   { id: 'classNotes', label: 'Class notes', short: 'Notes' },
-  { id: 'sheet', label: 'Sheet', short: 'Sheet', counts: true },
+  { id: 'sheet', label: 'Practice', short: 'Practice', counts: true },
   { id: 'pyq', label: 'PYQ', short: 'PYQ', counts: true },
   { id: 'shortNotes', label: 'Short notes', short: 'Short' },
 ];

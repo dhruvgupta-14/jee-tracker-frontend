@@ -32,7 +32,7 @@ function currentChapter(chs) {
   return best || unfinished.find((c) => c.ongoing) || unfinished[0] || null;
 }
 
-function LectureSlot({ subject, date, day, chapters, isStudent }) {
+function LectureSlot({ subject, date, day, chapters, canEdit }) {
   const subj = SUBJECT[subject];
   const logged = day.lectures.filter((l) => l.subject === subject);
   const target = day.targets.lecturesPerSubject;
@@ -63,7 +63,7 @@ function LectureSlot({ subject, date, day, chapters, isStudent }) {
                   Lecture {l.lectureNo} · {fmtTime(l.at)}
                 </span>
               </Link>
-              {isStudent && (
+              {canEdit && (
                 <button
                   className="flex shrink-0 items-center gap-1 text-xs text-ink-2 hover:text-ink"
                   onClick={() => mark.mutate({ chapterId: l.chapterId, no: l.lectureNo, done: false })}
@@ -77,9 +77,9 @@ function LectureSlot({ subject, date, day, chapters, isStudent }) {
         </ul>
       )}
 
-      {logged.length === 0 && !isStudent && <p className="text-sm text-ink-2">No {subj.label} lecture logged.</p>}
+      {logged.length === 0 && !canEdit && <p className="text-sm text-ink-2">No {subj.label} lecture logged.</p>}
 
-      {isStudent &&
+      {canEdit &&
         (chs.length && fallback ? (
           <div className="space-y-2">
             <select className="field text-sm" value={selected?.id || ''} onChange={(e) => setChId(e.target.value)}>
@@ -117,7 +117,7 @@ const toForm = (p) => ({
   note: p.note,
 });
 
-function PracticeSlot({ p, date, chapters, isStudent }) {
+function PracticeSlot({ p, date, chapters, canEdit }) {
   const [form, setForm] = useState(() => toForm(p));
   const key = JSON.stringify(toForm(p));
   useEffect(() => setForm(toForm(p)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,7 +142,7 @@ function PracticeSlot({ p, date, chapters, isStudent }) {
   const subjectChapters = chapters.filter((c) => c.subject === form.subject).sort((a, b) => a.order - b.order);
   const typeLabel = PRACTICE_TYPES.find((t) => t.id === p.type)?.label;
 
-  if (!isStudent) {
+  if (!canEdit) {
     const bits = [
       p.subject && SUBJECT[p.subject]?.label,
       p.chapterName,
@@ -252,7 +252,7 @@ function PracticeSlot({ p, date, chapters, isStudent }) {
 
 export default function Day() {
   const params = useParams();
-  const { isStudent } = useAuth();
+  const { canEdit } = useAuth();
   const today = todayStr();
   const date = params.date && isDateStr(params.date) ? params.date : today;
   const day = useDay(date);
@@ -294,7 +294,7 @@ export default function Day() {
           <section className="space-y-3">
             <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>
             {SUBJECTS.map((s) => (
-              <LectureSlot key={s.id} subject={s.id} date={date} day={day.data} chapters={chapters.data} isStudent={isStudent} />
+              <LectureSlot key={s.id} subject={s.id} date={date} day={day.data} chapters={chapters.data} canEdit={canEdit} />
             ))}
           </section>
 
@@ -305,23 +305,23 @@ export default function Day() {
             <Card>
               <div className="space-y-3">
                 {day.data.practice.map((p) => (
-                  <PracticeSlot key={p.slot} p={p} date={date} chapters={chapters.data} isStudent={isStudent} />
+                  <PracticeSlot key={date + '-' + p.slot} p={p} date={date} chapters={chapters.data} canEdit={canEdit} />
                 ))}
               </div>
             </Card>
           </section>
 
           <Card title="Day note" subtitle="How did the day go? Anything stuck?">
-            <NoteEditor
+            <NoteEditor key={date}
               value={day.data.dayNote}
-              readOnly={!isStudent}
+              readOnly={!canEdit}
               saving={note.isPending}
               placeholder="e.g. Finished rotation lecture, PYQs on torque were hard…"
               onSave={(dayNote) => note.mutate({ date, dayNote })}
             />
           </Card>
 
-          <Comments targetType="day" targetId={date} />
+          <Comments key={date} targetType="day" targetId={date} />
         </>
       )}
     </div>

@@ -8,7 +8,7 @@ import { fmtLongDate, todayStr } from '../lib/dates.js';
 import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, ProgressBar, Segmented, StageIcon, SubjectLabel } from '../components/ui.jsx';
 import Comments from '../components/Comments.jsx';
 
-function StageRow({ ch, stage, isStudent }) {
+function StageRow({ ch, stage, canEdit }) {
   const st = ch.stages[stage.id];
   const save = useApiMutation(setStage);
   const [done, setDone] = useState(st.doneCount || '');
@@ -32,7 +32,7 @@ function StageRow({ ch, stage, isStudent }) {
           {statusLabel}
         </span>
       </div>
-      {isStudent && (
+      {canEdit && (
         <>
           <Segmented
             options={STAGE_STATUS}
@@ -76,7 +76,7 @@ function StageRow({ ch, stage, isStudent }) {
 
 export default function ChapterPage() {
   const { id } = useParams();
-  const { isStudent } = useAuth();
+  const { canEdit } = useAuth();
   const { data: ch, isLoading, error, refetch } = useChapter(id);
   const [sel, setSel] = useState(null);
   const lec = useApiMutation(setLecture);
@@ -107,7 +107,7 @@ export default function ChapterPage() {
           <ProgressBar value={ch.score} max={100} color={subj.color} label="Chapter completion" />
           <span className="tabular shrink-0 text-sm font-semibold">{ch.score}%</span>
         </div>
-        <p className="mt-1 text-xs text-ink-2">Completion counts lectures, class notes, sheet, PYQ and short notes.</p>
+        <p className="mt-1 text-xs text-ink-2">Lectures watched · {ch.coreComplete ? 'Core complete' : 'Core requires lectures, practice and short notes'}</p>
       </div>
 
       {/* Lectures */}
@@ -115,7 +115,7 @@ export default function ChapterPage() {
         title="Lectures"
         subtitle={`${ch.lecturesDone} of ${ch.totalLectures} watched · tap a number for details & notes`}
         action={
-          isStudent && next ? (
+          canEdit && next ? (
             <Button size="sm" loading={lec.isPending} onClick={() => lec.mutate({ chapterId: ch.id, no: next, done: true, date: todayStr() })}>
               <Check size={15} /> L{next} done
             </Button>
@@ -153,7 +153,7 @@ export default function ChapterPage() {
                   {!selected.done ? 'Not watched yet' : selected.doneOn ? `Watched on ${fmtLongDate(selected.doneOn)}` : 'Watched · date unknown'}
                 </p>
               </div>
-              {isStudent && (
+              {canEdit && (
                 <Button
                   size="sm"
                   variant={selected.done ? 'ghost' : 'primary'}
@@ -174,9 +174,9 @@ export default function ChapterPage() {
                 </Button>
               )}
             </div>
-            <NoteEditor
+            <NoteEditor key={selected.no}
               value={selected.note}
-              readOnly={!isStudent}
+              readOnly={!canEdit}
               saving={lec.isPending}
               rows={2}
               placeholder="Note for this lecture (doubts, key points…)"
@@ -188,10 +188,10 @@ export default function ChapterPage() {
       </Card>
 
       {/* Stages */}
-      <Card title="Checklist">
+      <Card title="Chapter milestones" subtitle={ch.lecturesDone === ch.totalLectures && ch.stages.shortNotes.status !== 'done' ? 'All lectures watched. Prepare your short notes.' : ''}>
         <div className="divide-y divide-white/10">
           {STAGES.map((s) => (
-            <StageRow key={s.id} ch={ch} stage={s} isStudent={isStudent} />
+            <StageRow key={s.id} ch={ch} stage={s} canEdit={canEdit} />
           ))}
         </div>
       </Card>
@@ -200,7 +200,7 @@ export default function ChapterPage() {
       <Card title="Chapter notes" subtitle="Anything about this chapter: weak topics, formulas, doubts">
         <NoteEditor
           value={ch.note}
-          readOnly={!isStudent}
+          readOnly={!canEdit}
           saving={note.isPending}
           rows={4}
           onSave={(text) => note.mutate({ chapterId: ch.id, note: text })}

@@ -13,12 +13,11 @@ function ChapterRow({ c }) {
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-sm font-medium">{c.name}</span>
             <span className="tabular shrink-0 text-xs text-ink-2">
-              {c.lecturesDone}/{c.totalLectures} lec · <span className="text-ink">{c.score}%</span>
+              {c.lecturesDone}/{c.totalLectures} lec · <span className="text-ink">{c.coreComplete ? "Core done" : c.ongoing ? "Active" : "Core pending"}</span>
             </span>
           </div>
           <ProgressBar value={c.lecturesDone} max={c.totalLectures} color={color} height={5} label={`${c.name} lectures`} />
           <div className="flex flex-wrap gap-x-3 gap-y-1">
-            {c.ongoing && <span className="text-[11px] font-medium text-warn">Ongoing</span>}
             {STAGES.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1 text-[11px] text-ink-2">
                 <StageIcon status={c.stages[s.id].status} size={13} />
@@ -50,7 +49,8 @@ export default function Syllabus() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">Syllabus</h1>
+      <div className="flex items-center justify-between"><h1 className="text-xl font-semibold">Syllabus</h1>
+        <Link to="/baseline" className="text-sm underline">Edit earlier work</Link></div>
 
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-surface p-1" role="tablist">
         {SUBJECTS.map((s) => (

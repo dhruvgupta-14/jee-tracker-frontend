@@ -11,7 +11,7 @@ export function CommentItem({ c, canDelete, onDelete }) {
       <div className="mb-1 flex items-center justify-between gap-2 text-xs text-ink-2">
         <span>
           <span className="font-medium text-ink">{c.authorName}</span>
-          {c.authorRole === 'viewer' ? ' · Viewer' : ' · Student'} · {timeAgo(c.createdAt)}
+          {c.authorRole === 'viewer' ? ' · Mentor' : ' · Student'} · {timeAgo(c.createdAt)}
         </span>
         {canDelete && (
           <button onClick={onDelete} className="text-ink-2 hover:text-ink" aria-label="Delete comment">

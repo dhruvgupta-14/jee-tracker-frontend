@@ -43,7 +43,7 @@ function SubjectCard({ s }) {
     <Link to={`/syllabus?s=${s.subject}`} className="block rounded-2xl border border-white/10 bg-surface p-4 transition-colors hover:bg-surface-2">
       <div className="flex items-center justify-between gap-2">
         <SubjectLabel id={s.subject} className="font-semibold" />
-        <span className="text-2xl font-semibold tracking-tight">{s.completion}%</span>
+        <span className="text-2xl font-semibold tracking-tight">{s.chaptersComplete}/{s.chapters} core</span>
       </div>
 
       <div className="mt-3 space-y-1.5">
@@ -120,7 +120,7 @@ export default function Dashboard() {
 
       {/* Headline numbers */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Overall complete" value={`${overall.completion}%`} sub={`${overall.chapters} chapters`} />
+        <Stat label="Lectures complete" value={`${overall.completion}%`} sub={`${overall.chapters} chapters`} />
         <Stat label="Lectures watched" value={overall.doneLectures} sub={`of ${overall.totalLectures}`} />
         <Stat
           label="Streak"
@@ -195,7 +195,7 @@ export default function Dashboard() {
       </Card>
 
       {/* Backlog */}
-      <Card title="Backlog" subtitle="All lectures watched, but notes / sheet / PYQ still pending">
+      <Card title="Backlog" subtitle="Lectures finished · practice or short notes pending">
         {backlog.length === 0 ? (
           <p className="text-sm text-ink-2">Nothing pending. 👍</p>
         ) : (
