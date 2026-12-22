@@ -9,6 +9,7 @@ import ChapterPage from './pages/Chapter.jsx';
 import History from './pages/History.jsx';
 import Baseline from './pages/Baseline.jsx';
 import Analytics from './pages/Analytics.jsx';
+import { WeeklyReview } from './components/Guidance.jsx';
 import Tasks from './components/Tasks.jsx';
 import Schedule from './pages/Schedule.jsx';
 import Settings from './pages/Settings.jsx';
@@ -22,6 +23,7 @@ export default function App() {
         <Route index element={<Navigate replace to={isStudent ? '/today' : '/home'} />} />
         <Route path="home" element={<Dashboard />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="review" element={<WeeklyReview />} />
         <Route path="tasks" element={<Tasks full />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="today" element={<Day />} />

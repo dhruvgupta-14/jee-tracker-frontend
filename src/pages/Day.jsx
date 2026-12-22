@@ -14,6 +14,7 @@ import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
 import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
 import FocusTimer from '../components/FocusTimer.jsx';
+import { Guidance } from '../components/Guidance.jsx';
 import Tasks from '../components/Tasks.jsx';
 import Comments from '../components/Comments.jsx';
 
@@ -321,6 +322,7 @@ export default function Day() {
               <strong>{day.data.lectureMinutes + day.data.practiceMinutes} min logged</strong>
             </div>
           </Card>
+          {date === today && <Guidance compact/>}
           <Tasks key={date} date={date} />
           <section className="space-y-3">
             <h2 className="px-1 text-sm font-semibold text-ink-2">Lectures</h2>

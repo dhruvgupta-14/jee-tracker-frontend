@@ -7,6 +7,7 @@ import { fmtDate, fmtLongDate, hoursSince, timeAgo } from '../lib/dates.js';
 import { Badge, Card, Dot, ErrorBox, Loading, ProgressBar, SubjectLabel } from '../components/ui.jsx';
 import Heatmap from '../components/Heatmap.jsx';
 import { CommentItem } from '../components/Comments.jsx';
+import { Guidance } from '../components/Guidance.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
 
 function Stat({ label, value, sub }) {
@@ -118,6 +119,7 @@ export default function Dashboard() {
         {student && <LastActive student={student} />}
       </div>
 
+      <Guidance/>
       {/* Headline numbers */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Lectures complete" value={`${overall.completion}%`} sub={`${overall.chapters} chapters`} />
