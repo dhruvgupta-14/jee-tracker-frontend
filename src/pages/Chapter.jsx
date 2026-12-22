@@ -19,6 +19,15 @@ function StageRow({ ch, stage, canEdit }) {
     setTotal(st.totalCount || '');
   }, [st.doneCount, st.totalCount]);
   const countsDirty = Number(done || 0) !== st.doneCount || Number(total || 0) !== st.totalCount;
+  if (stage.id === 'sheet' && ch.practiceSets?.length) {
+    return <div className="space-y-2 py-3 text-sm">
+      <div className="flex justify-between"><span>Assigned practice · {st.doneCount}/{st.totalCount}</span>
+        <Link className="underline" to="/tasks">Manage tasks</Link></div>
+      {ch.practiceSets.map(set => <p className="flex items-center gap-2" key={set.id}>
+        <StageIcon status={set.status}/>{set.title}</p>)}
+      <p className="text-xs text-ink-2">Your assigned sets determine practice completion while they are listed.</p>
+    </div>;
+  }
   const statusLabel = STAGE_STATUS.find((s) => s.id === st.status)?.label;
 
   return (

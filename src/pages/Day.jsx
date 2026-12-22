@@ -12,7 +12,7 @@ import {
 } from '../lib/queries.js';
 import { PRACTICE_TYPES, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { addDays, fmtDate, fmtTime, isDateStr, todayStr } from '../lib/dates.js';
-import { Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
+import { ProgressBar, Button, Card, ErrorBox, Loading, NoteEditor, NumberInput, SubjectLabel } from '../components/ui.jsx';
 import FocusTimer from '../components/FocusTimer.jsx';
 import { Guidance } from '../components/Guidance.jsx';
 import Tasks from '../components/Tasks.jsx';
@@ -286,6 +286,12 @@ export default function Day() {
 
   if (date > today) return <Navigate to="/today" replace />;
 
+  const targets = day.data?.targets;
+  const target = targets ? SUBJECTS.length * targets.lecturesPerSubject + targets.practiceSessions : 0;
+  const completed = !targets ? 0 : SUBJECTS.reduce((sum, s) =>
+    sum + Math.min(targets.lecturesPerSubject, day.data.lectures.filter(l => l.subject === s.id).length), 0)
+    + Math.min(targets.practiceSessions, day.data.practice.filter(p => p.done).length);
+
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const nextLink = next === today ? '/today' : `/day/${next}`;
@@ -309,6 +315,7 @@ export default function Day() {
         )}
       </div>
 
+      {plan.error && <ErrorBox error={plan.error} onRetry={plan.refetch}/>}
       {(day.isLoading || chapters.isLoading) && <Loading />}
       {(day.error || chapters.error) && (
         <ErrorBox error={day.error || chapters.error} onRetry={() => (day.refetch(), chapters.refetch())} />
@@ -316,8 +323,9 @@ export default function Day() {
 
       {day.data && chapters.data && (
         <>
-          <Card title="Study sessions" subtitle="Choose your order. Use timer minutes or enter them manually before saving.">
-            <div className="flex justify-between text-sm tabular">
+          <Card title={'Study sessions · ' + completed + '/' + target} action={<Link to="/schedule" className="text-sm underline">Plan</Link>} subtitle="Choose your order. Use timer minutes or enter them manually before saving.">
+            <ProgressBar value={completed} max={target} label="Daily sessions" color="var(--color-maths)"/>
+            <div className="mt-2 flex justify-between text-sm tabular">
               <span>{day.data.lectures.length} lectures · {day.data.practice.filter(p => p.done).length} practice</span>
               <strong>{day.data.lectureMinutes + day.data.practiceMinutes} min logged</strong>
             </div>

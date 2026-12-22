@@ -38,7 +38,7 @@ function Editor({ task, date, close }) {
       <label className="min-w-0">Due date<input type="date" className="field" value={form.date} onChange={e => set({ date: e.target.value, practice: 0 })}/></label>
       <label>Priority<select className="field" value={form.priority} onChange={e => set({ priority: e.target.value })}>
         {['Low','Normal','High'].map(p => <option key={p}>{p}</option>)}</select></label>
-      <select aria-label="Task type" className="field" value={form.kind} onChange={e => set({ kind: e.target.value })}>
+      <select aria-label="Task type" className="field" value={form.kind} onChange={e => set({ kind: e.target.value, lecture: 0 })}>
         {['Task','Doubt','Revision','Practice set'].map(p => <option key={p}>{p}</option>)}</select>
       <select className="field" aria-label="Subject" value={form.subject} onChange={e => set({ subject: e.target.value, chapterId: '', lecture: 0 })}>
         <option value="">Any subject</option>
@@ -46,10 +46,11 @@ function Editor({ task, date, close }) {
       {form.subject && <select className="field col-span-2" aria-label="Chapter" value={form.chapterId} onChange={e => set({ chapterId: e.target.value, lecture: 0 })}>
         <option value="">Any chapter</option>
         {chapters.filter(c => c.subject === form.subject).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+      {form.kind === 'Practice set' && <p className="col-span-2 text-xs text-ink-2">Select a subject and chapter. All assigned sets must be finished for chapter practice to count as complete.</p>}
       <select className="field col-span-2" aria-label="Linked session" value={form.lecture || -form.practice}
         onChange={e => set({ lecture: Math.max(0, +e.target.value), practice: Math.max(0, -e.target.value) })}>
         <option value="0">Standalone task</option>
-        {chapter && Array.from({ length: chapter.totalLectures }, (_,i) => <option key={i} value={i+1}>Link lecture {i+1}</option>)}
+        {chapter && form.kind !== 'Practice set' && Array.from({ length: chapter.totalLectures }, (_,i) => <option key={i} value={i+1}>Link lecture {i+1}</option>)}
         {form.date && [1,2,3].map(n => <option key={-n} value={-n}>Link practice slot {n}</option>)}
       </select>
       <textarea className="field col-span-2" maxLength={2000} placeholder="Notes or questions" value={form.note} onChange={e => set({ note: e.target.value })}/>

@@ -5,7 +5,7 @@ import { SUBJECTS, STAGES, STAGE_STATUS } from '../lib/constants.js';
 import { Button, Card, ErrorBox, Loading, Segmented } from '../components/ui.jsx';
 
 function snapshot(c) {
-  return { numbers: c.doneNos, stages: Object.fromEntries(STAGES.map(s => [s.id, c.stages[s.id].status])) };
+  return { numbers: c.doneNos, stages: Object.fromEntries(STAGES.filter(s => s.id !== 'sheet' || !c.practiceSets?.length).map(s => [s.id, c.stages[s.id].status])) };
 }
 
 function Row({ chapter: c }) {
@@ -44,7 +44,7 @@ function Row({ chapter: c }) {
           className="h-9 w-9 rounded-lg bg-page aria-pressed:bg-physics disabled:opacity-50"
           onClick={() => edit({ ...draft, numbers: draft.numbers.includes(n)
             ? draft.numbers.filter(x => x !== n) : [...draft.numbers, n] })}>{n}</button>)}</div>
-      {STAGES.map(s => <label key={s.id} className="block">{s.label}
+      {STAGES.filter(s => s.id in draft.stages).map(s => <label key={s.id} className="block">{s.label}
         <select className="field" value={draft.stages[s.id]} onChange={e => edit({ ...draft,
           stages: { ...draft.stages, [s.id]: e.target.value } })}>
           {STAGE_STATUS.map(o => <option value={o.id} key={o.id}>{o.label}</option>)}
