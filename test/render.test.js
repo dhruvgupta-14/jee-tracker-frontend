@@ -77,7 +77,7 @@ test('student and mentor routes render with saved data', async t => {
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
       '/today':'Study sessions','/schedule':'Next week','/syllabus':'Earlier work',
-      '/chapter/demo':'JEE Main PYQs','/analytics':'Study hours','/review':'Weekly review',
+      '/chapter/demo':'JEE Main PYQs','/analytics':'Study hours',
       '/tasks':'To-do','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
     })) {
       const markup = render(path);
@@ -102,6 +102,9 @@ test('student and mentor routes render with saved data', async t => {
     assert.doesNotMatch(day, /Example task|Daily progress|Mark lecture|Practice records|Day note|Comments|Start timer|Weekly guidance/);
     const todo = render('/tasks');
     assert.match(todo, /type="checkbox" aria-label="Example task"/);
+    assert.equal(todo.includes('Leave a message'),role === 'viewer');
+    assert.doesNotMatch(render('/settings'),/Lectures per subject|Practice sessions|Core completion|Install app/);
+    assert.match(render('/settings'),/Daily study target/);
     assert.doesNotMatch(todo,/Priority|Linked session|Task type|practice slot/);
     assert.match(render('/day/'+date+'?practice=1'), /Practice records/);
     assert.match(render('/chapter/demo?lecture=2'), /Watched on/);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Guidance from './Guidance.jsx';
 import { Pencil, Plus } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApiMutation, useTasks } from '../lib/queries.js';
@@ -84,6 +85,7 @@ export default function Tasks() {
       <h1>To-do</h1>
       {!editing && <Button size="sm" onClick={() => setEditing({})}><Plus size={16}/> Add task</Button>}
     </header>
+    <Guidance/>
     {editing && !editing._id && <Card><Editor close={() => setEditing(null)}/></Card>}
     {isLoading && <Loading/>}
     {error && <ErrorBox error={error} onRetry={refetch}/>}
