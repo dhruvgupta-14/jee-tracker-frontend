@@ -78,7 +78,7 @@ test('student and mentor routes render with saved data', async t => {
     for (const [path,label] of Object.entries({
       '/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
       '/chapter/demo':'JEE Main PYQs','/analytics':'Study hours','/review':'Weekly review',
-      '/tasks':'All tasks','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
+      '/tasks':'To-do','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
     })) {
       const markup = render(path);
       assert.match(markup, /aria-label="Mobile navigation"/);
@@ -100,7 +100,9 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(day, /Centre of mass/);
     assert.equal(day.match(/<section/g)?.length,2);
     assert.doesNotMatch(day, /Example task|Daily progress|Mark lecture|Practice records|Day note|Comments|Start timer|Weekly guidance/);
-    assert.match(render('/tasks'), /Example task/);
+    const todo = render('/tasks');
+    assert.match(todo, /type="checkbox" aria-label="Example task"/);
+    assert.doesNotMatch(todo,/Priority|Linked session|Task type|practice slot/);
     assert.match(render('/day/'+date+'?practice=1'), /Practice records/);
     assert.match(render('/chapter/demo?lecture=2'), /Watched on/);
     const chapter = render('/chapter/demo');

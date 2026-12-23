@@ -23,7 +23,7 @@ export default function App() {
         <Route path="home" element={<Navigate replace to="/today" />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="review" element={<WeeklyReview />} />
-        <Route path="tasks" element={<Tasks full />} />
+        <Route path="tasks" element={<Tasks />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="today" element={<Day />} />
         <Route path="day/:date" element={<Day />} />
