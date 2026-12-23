@@ -36,7 +36,7 @@ test('student and mentor routes render with saved data', async t => {
     {id:'c',chapterId:'ionic',name:'Ionic',subject:'chemistry',date,original:yesterday,no:6,done:false,
       live:{title:'Hydrolysis',url:'https://unacademy.com',providerLesson:7}},
   ]});
-  set(['day',date],{...today,practice:[{slot:1,minutes:0}],lectureMinutes:0,practiceMinutes:0,
+  set(['day',date],{...today,practice:[{slot:1,recorded:true,minutes:0}],lectureMinutes:0,practiceMinutes:0,
     minutes:165,sessions:[
       {id:'a',start:'08:00',end:'09:30',minutes:90,topic:'Trigonometry',subject:'maths',type:'lecture'},
       {id:'b',start:'10:00',end:'11:15',minutes:75,topic:'Centre of mass',subject:'physics',type:'practice'},
@@ -106,7 +106,8 @@ test('student and mentor routes render with saved data', async t => {
     assert.doesNotMatch(render('/settings'),/Lectures per subject|Practice sessions|Core completion|Install app/);
     assert.match(render('/settings'),/Daily study target/);
     assert.doesNotMatch(todo,/Priority|Linked session|Task type|practice slot/);
-    assert.match(render('/day/'+date+'?practice=1'), /Practice records/);
+    assert.match(render('/day/'+date), /Earlier records/);
+    assert.match(day,/Goal .*3h/);
     assert.match(render('/chapter/demo?lecture=2'), /Watched on/);
     const chapter = render('/chapter/demo');
     assert.match(chapter,/JEE Advanced PYQs/);

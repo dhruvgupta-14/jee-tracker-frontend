@@ -39,7 +39,7 @@ function DayPlan({ date, plan, selected }) {
       <Link className="flex min-w-0 flex-1 items-center gap-2 py-2 hover:text-accent"
         to={'/chapter/' + r.chapterId + '?lecture=' + r.no}>
         <SubjectLabel id={r.subject} short className="w-14 shrink-0 text-xs text-ink-2"/>
-        <span className="min-w-0 truncate" title={r.name}>{r.name}</span>
+        <span className="min-w-0 leading-snug">{r.name}</span>
         <span className="shrink-0 text-xs tabular">L{r.no}</span>
       </Link>
       {r.done && <CircleCheck className="shrink-0 text-good-text" size={16} aria-label="Watched"/>}

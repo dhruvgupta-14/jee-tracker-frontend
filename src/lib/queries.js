@@ -57,25 +57,13 @@ export const setLecture = ({ chapterId, no, ...body }) =>
 export const setStage = ({ chapterId, stage, ...body }) =>
   api(`/chapters/${chapterId}/stages/${stage}`, { method: 'PUT', body });
 
-export const setChapterNote = ({ chapterId, note }) =>
-  api(`/chapters/${chapterId}/note`, { method: 'PUT', body: { note } });
-
 export const saveSession = ({ date, id, remove, ...body }) =>
   api(`/daily/${date}/sessions` + (id ? '/' + id : ''), {
     method: remove ? 'DELETE' : id ? 'PUT' : 'POST',
     body: remove ? undefined : body,
   });
 
-export const setPractice = ({ date, slot, ...body }) =>
-  api(`/daily/${date}/practice/${slot}`, { method: 'PUT', body });
-
-export const setDayNote = ({ date, dayNote }) => api(`/daily/${date}/note`, { method: 'PUT', body: { dayNote } });
-
 export const saveSettings = (body) => api('/settings', { method: 'PUT', body });
-
-export const postComment = (body) => api('/comments', { method: 'POST', body });
-
-export const deleteComment = (id) => api(`/comments/${id}`, { method: 'DELETE' });
 
 export const useSchedule = ({ watch = false } = {}) => useQuery({
   queryKey: ['schedule'],

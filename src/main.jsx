@@ -3,16 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './lib/auth.jsx';
-import { initInstallPrompt } from './lib/install.js';
 import App from './App.jsx';
 import './index.css';
 
-initInstallPrompt();
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      // Recheck shared records on navigation and focus after edits from the other account.
+      staleTime: 0,
       refetchOnWindowFocus: true,
       retry: (count, err) => err?.status !== 401 && err?.status !== 403 && err?.status !== 404 && count < 2,
     },

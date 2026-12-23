@@ -25,7 +25,7 @@ function Preferences({ settings }) {
   return <form onSubmit={e => { e.preventDefault(); if (dirty) save.mutate(patch); }}>
     <Card className="space-y-4 text-sm">
       <label className="block">Daily study target (hours)
-        <input type="number" min="0" max="24" step="any" inputMode="decimal" {...field('hours')}/>
+        <input type="number" min="0" max="24" step="any" inputMode="decimal" placeholder="0 for no target" {...field('hours')}/>
       </label>
       <label className="block">Weekly rest day
         <select {...field('restDay')}>
@@ -47,6 +47,7 @@ function Preferences({ settings }) {
 
 export default function Settings() {
   const { user, isStudent, logout } = useAuth();
+  const role = isStudent ? 'Student' : 'Mentor';
   const { data, isLoading, error, refetch } = useSettings();
   return <div className="mx-auto max-w-xl space-y-4">
     <h1>Settings</h1>
@@ -56,7 +57,7 @@ export default function Settings() {
     <Card title="Account">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 text-sm">
-          <p className="truncate">{user.name} · {isStudent ? 'Student' : 'Mentor'}</p>
+            <p className="truncate">{user.name}{user.name !== role && ' · ' + role}</p>
           <p className="truncate text-ink-2">{user.email}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={logout}><LogOut size={15}/> Log out</Button>

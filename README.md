@@ -25,21 +25,22 @@ The backend must be running too (see the backend repo).
 
 ## Install on Android
 
-Open the site in **Chrome** → tap **Install** (banner in the app or Settings page), or **⋮ → Install app**.
+Open the site in **Chrome** and choose **Install app** from the browser menu.
 Updates arrive automatically when you redeploy.
 
 ## Pages
 
 | Page | What it shows |
 |---|---|
-| Home | Mentor overview, weekly reviews, active doubts and next live class |
-| Today | Today's lecture schedule and manual study sessions with a daily total |
-| Schedule | Actual lecture history, automatic daily suggestions, fixed live links and missed recordings |
-| Syllabus | Core completion, chapter milestones, earlier work editor, exam log and revision |
-| Stats | Logged hours and session counts by day, subject and type for a preset or custom range |
-| Profile | Daily targets, focus target, rest day, target date, install and logout |
+| Today | Lecture suggestions, study sessions, daily total and optional hours goal |
+| Schedule | Weekly lecture plan with calendar navigation, watched lectures, live links and catch-up recordings |
+| Syllabus | Remaining lectures, estimated finish, chapter progress and Earlier work |
+| To-do | Shared checklist, optional subjects, due dates and the mentor message |
+| Analytics | Hours, session counts, breakdowns by subject and type, and History |
 
-Both users can edit the shared study record. The existing viewer account appears as Mentor and can publish weekly reviews. Open **All tasks** to reschedule, restore or reopen a to-do. Linked tasks reflect the underlying lecture or dated practice slot. Standalone tasks earn no study minutes.
+Both accounts start on Today. The profile opens the hours goal, weekly rest day, Class 11 target date and logout. Both accounts can edit progress. The mentor can share or clear a message in To-do. Checking a task adds no lecture completions or minutes.
+
+Lecture estimates follow the rolling schedule. Core completion includes all lectures, practice and short notes. JEE Main and Advanced PYQs have independent statuses. Existing combined PYQ records remain unchanged.
 
 Use **Add session** to enter start, end, subject, type and topic. Sessions are editable and cannot overlap or cross midnight. The first timed session on a date replaces older minute estimates in totals for that date. Removing the last session restores them. Mark lectures manually in **Syllabus**. Dated **History** entries also give access to old practice records, notes and comments.
 

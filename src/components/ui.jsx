@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Circle, CircleCheck, CircleDot, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import { SUBJECT } from '../lib/constants.js';
 
 export function Card({ title, subtitle, action, children, className = '' }) {
@@ -97,28 +96,6 @@ export function ErrorBox({ error, onRetry }) {
   );
 }
 
-const TONE = {
-  good: 'border-good/40 text-good-text',
-  warn: 'border-warn/40 text-warn',
-  bad: 'border-bad/50 text-[#f07a7b]',
-  neutral: 'border-white/10 text-ink-2',
-};
-
-export function Badge({ tone = 'neutral', icon: Icon, children }) {
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${TONE[tone]}`}>
-      {Icon && <Icon size={12} />}
-      {children}
-    </span>
-  );
-}
-
-export function StageIcon({ status, size = 16 }) {
-  if (status === 'done') return <CircleCheck size={size} className="text-good-text" aria-label="Done" />;
-  if (status === 'doing') return <CircleDot size={size} className="text-warn" aria-label="In progress" />;
-  return <Circle size={size} className="text-ink-2/60" aria-label="Not started" />;
-}
-
 export function Segmented({ options, value, onChange, disabled }) {
   return (
     <div className="inline-flex w-full rounded-xl border border-line bg-surface p-1">
@@ -137,50 +114,5 @@ export function Segmented({ options, value, onChange, disabled }) {
         </button>
       ))}
     </div>
-  );
-}
-
-/** Textarea with its own Save button; read-only for viewers. */
-export function NoteEditor({ value, onSave, readOnly, placeholder, rows = 3, saving }) {
-  const [text, setText] = useState(value || '');
-  useEffect(() => setText(value || ''), [value]);
-  const dirty = text !== (value || '');
-
-  if (readOnly) {
-    return value ? (
-      <p className="whitespace-pre-wrap text-sm leading-relaxed">{value}</p>
-    ) : (
-      <p className="text-sm text-ink-2">Nothing written yet.</p>
-    );
-  }
-  return (
-    <div className="space-y-2">
-      <textarea className="field min-h-20 text-sm" rows={rows} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} />
-      {dirty && (
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setText(value || '')}>
-            Cancel
-          </Button>
-          <Button size="sm" loading={saving} onClick={() => onSave(text)}>
-            Save
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function NumberInput({ value, onChange, min = 0, max, className = '', ...props }) {
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      className={`field tabular ${className}`}
-      value={value}
-      min={min}
-      max={max}
-      onChange={(e) => onChange(e.target.value === '' ? '' : Math.max(min, Number(e.target.value)))}
-      {...props}
-    />
   );
 }

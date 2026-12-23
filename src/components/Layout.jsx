@@ -39,7 +39,7 @@ function Account({ user, isStudent }) {
 
 function Destinations() {
   const { pathname } = useLocation();
-  const parent = { chapter: '/syllabus', baseline: '/syllabus', day: '/today' };
+  const parent = { chapter: '/syllabus', baseline: '/syllabus', day: '/analytics' };
   return MAIN.map(([to, name, Icon]) =>
     <NavLink key={to} to={to} className={({isActive}) =>
       'destination' + (isActive || parent[pathname.split('/')[1]] === to ? ' selected' : '')}>

@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { ChevronRight, Search } from 'lucide-react';
-import { useChapters, useSchedule } from '../lib/queries.js';
+import { useChapters, useSchedule, useSettings } from '../lib/queries.js';
 import { BRANCH_LABEL, SUBJECT, SUBJECTS } from '../lib/constants.js';
 import { fmtLongDate } from '../lib/dates.js';
 import { ErrorBox, Loading, ProgressBar, SubjectLabel } from '../components/ui.jsx';
@@ -31,6 +31,7 @@ export default function Syllabus() {
   const subject = SUBJECTS.some(s => s.id === params.get('s')) ? params.get('s') : 'physics';
   const { data, error, refetch } = useChapters();
   const plan = useSchedule();
+  const { data: settings } = useSettings();
   if (error) return <ErrorBox error={error} onRetry={refetch}/>;
   if (!data) return <Loading/>;
   const query = params.get('q') || '';
@@ -43,17 +44,19 @@ export default function Syllabus() {
       <h1>Syllabus</h1>
       <Link to="/baseline" className="text-sm underline">Earlier work</Link>
     </header>
-    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+    {settings?.targetDate && <p className="text-sm text-ink-2">Class 11 target · {fmtLongDate(settings.targetDate)}</p>}
+    <section aria-label="Estimated lecture completion" className="overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="grid grid-cols-[1fr_auto_1fr] px-3 py-3 text-xs text-ink-2">
-        <span>Subject</span><span>Lectures left</span><span className="text-right">Est. finish</span>
+        <span>Subject</span><span>Lectures left</span><span className="text-right">Lecture finish</span>
       </div>
       {SUBJECTS.map(s => {
         const left = data.filter(c => c.subject === s.id).reduce((sum,c) => sum + c.totalLectures - c.lecturesDone,0);
-        const last = plan.data?.rows.filter(r => r.subject === s.id && !r.done && r.date).at(-1);
+        const remaining = plan.data?.rows.filter(r => r.subject === s.id && !r.done);
+        const last = remaining?.filter(r => r.date).at(-1);
         return <button key={s.id} aria-pressed={s.id === subject} onClick={() => setParams({s:s.id},{replace:true})}
           className="grid w-full grid-cols-[1fr_auto_1fr] items-center border-t border-line px-3 py-3 text-xs tabular hover:bg-surface-2 aria-pressed:bg-accent/10 aria-pressed:text-accent sm:text-sm">
           <SubjectLabel id={s.id}/><span>{left}</span>
-          <span className="text-right">{!left ? 'Done' : last ? fmtLongDate(last.date) : '—'}</span>
+          <span className="text-right">{!left ? 'Done' : last ? fmtLongDate(last.date) : remaining?.some(r=>r.needsConfirmation) ? 'Confirm L1' : '—'}</span>
         </button>;
       })}
     </section>

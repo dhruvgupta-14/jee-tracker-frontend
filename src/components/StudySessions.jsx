@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { SUBJECTS, SESSION_TYPES as types } from '../lib/constants.js';
 import { duration } from '../lib/dates.js';
-import { saveSession, useApiMutation } from '../lib/queries.js';
+import { saveSession, useApiMutation, useSettings } from '../lib/queries.js';
 import { Button, Card, ErrorBox, SubjectLabel } from './ui.jsx';
 
 const blank = { start: '', end: '', subject: '', topic: '', type: 'lecture' };
@@ -70,11 +70,18 @@ function SessionEditor({ initial, day, close }) {
   </form>;
 }
 
-export default function StudySessions({ day }) {
+export default function StudySessions({ day, today }) {
+  const { data: settings } = useSettings();
+  const rest = new Date(day.date + 'T00:00:00Z').getUTCDay() === settings?.restDay;
+  const target = today && !rest ? settings?.targetMinutes : 0;
   const [editing, setEditing] = useState(null);
   const sessions = day.sessions || [];
   return <Card title="Study sessions"
-    subtitle={<span aria-live="polite" className="tabular text-sm text-accent">{duration(day.minutes || 0)} studied</span>}
+    subtitle={<span aria-live="polite" className="tabular text-accent sm:text-sm">
+      {duration(day.minutes || 0)}{target > 0
+        ? <span className="whitespace-nowrap text-ink-2"> / <span className="sr-only">Goal </span>{duration(target)}</span>
+        : ' studied'}
+    </span>}
     action={!editing && <Button className="shrink-0" size="sm" onClick={() => setEditing(blank)}>
       <Plus size={16}/> Add session
     </Button>}>

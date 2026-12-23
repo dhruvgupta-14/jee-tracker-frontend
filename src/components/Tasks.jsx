@@ -58,6 +58,7 @@ export default function Tasks() {
   ];
   function row(task) {
     const done = task.status === 'done';
+    const saving = save.isPending && save.variables?.id === task._id;
     const archived = task.status === 'dismissed';
     const update = status => save.mutate({id:task._id,status});
     const description = [SUBJECT[task.subject]?.label,task.date && task.date !== today && fmtLongDate(task.date),
@@ -68,7 +69,8 @@ export default function Tasks() {
     return <li key={task._id} className="flex items-center gap-2">
       <label className="flex min-w-0 flex-1 items-center gap-3 py-3">
         {!archived && <input type="checkbox" aria-label={task.title} className="size-5 shrink-0 cursor-pointer accent-accent"
-          checked={done} disabled={save.isPending} onChange={() => update(done ? 'todo' : 'done')}/>}
+          checked={saving ? save.variables.status === 'done' : done} disabled={save.isPending}
+          onChange={() => update(done ? 'todo' : 'done')}/>}
         <span className="min-w-0 text-sm">
           <span className={'block wrap-anywhere ' + (done ? 'text-ink-2 line-through' : '')}>{task.title}</span>
           {description && <span className="mt-1 block text-xs text-ink-2">{description}</span>}
