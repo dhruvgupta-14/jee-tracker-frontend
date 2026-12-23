@@ -146,7 +146,7 @@ export default function Dashboard() {
       <Card
         title="Today"
         subtitle={`${today.lectures} lectures · ${today.practiceDone}/${today.practiceTarget} practice sessions${
-          today.practiceMinutes ? ` · ${today.practiceMinutes} min` : ''
+          today.minutes ? ` · ${today.minutes} min studied` : ''
         }`}
         action={
           <Link to="/today" className="inline-flex items-center text-sm text-ink-2 hover:text-ink">
@@ -195,7 +195,7 @@ export default function Dashboard() {
 
       <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
       {/* Activity */}
-      <Card title="Activity" subtitle="Lectures + practice sessions per day">
+      <Card title="Activity" subtitle="Study sessions by day">
         <Heatmap days={heatmap} />
       </Card>
 
@@ -238,7 +238,7 @@ export default function Dashboard() {
                   </th>
                 ))}
                 <th className="px-1 pb-2 text-center font-normal">Practice</th>
-                <th className="px-1 pb-2" />
+                <th className="px-1 pb-2 text-right font-normal">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -256,9 +256,9 @@ export default function Dashboard() {
                   ))}
                   <td className={`px-1 py-2 text-center ${d.practiceDone ? '' : 'text-ink-2'}`}>
                     {d.practiceDone}
-                    {d.practiceMinutes ? <span className="text-xs text-ink-2"> · {d.practiceMinutes}m</span> : null}
                   </td>
                   <td className="px-1 py-2 text-right">
+                    {d.minutes != null ? d.minutes + 'm' : '—'}
                     {d.hasNote && <NotebookPen size={14} className="inline text-ink-2" aria-label="Has a day note" />}
                   </td>
                 </tr>
@@ -280,7 +280,7 @@ export default function Dashboard() {
             {recentComments.map((c) => (
               <li key={c.id}>
                 <Link
-                  to={c.targetType === 'day' ? `/day/${c.targetId}` : c.targetType === 'chapter' ? `/chapter/${c.targetId}` : '/'}
+                  to={c.targetType === 'day' ? `/day/${c.targetId}?comments=1` : c.targetType === 'chapter' ? `/chapter/${c.targetId}` : '/'}
                   className="block"
                 >
                   <CommentItem c={c} />

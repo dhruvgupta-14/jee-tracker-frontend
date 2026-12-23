@@ -33,7 +33,7 @@ Updates arrive automatically when you redeploy.
 | Page | What it shows |
 |---|---|
 | Home | Mentor overview, weekly reviews, active doubts and next live class |
-| Today | Student landing page, suggested lectures, practice, timers, tasks and notes |
+| Today | Today's lecture schedule and manual study sessions with a daily total |
 | Schedule | Actual lecture history, automatic daily suggestions, fixed live links and missed recordings |
 | Syllabus | Core completion, chapter milestones, earlier work editor, exam log and revision |
 | Stats | Focused hours, accuracy, streak, pace, forecast and calendar history |
@@ -41,7 +41,7 @@ Updates arrive automatically when you redeploy.
 
 Both users can edit the shared study record. The existing viewer account appears as Mentor and can publish weekly reviews. Open **All tasks** to reschedule, restore or reopen a to-do. Linked tasks reflect the underlying lecture or dated practice slot. Standalone tasks earn no study minutes.
 
-Timers persist in the current browser for each account. Marking a session done uses the running timer. **Use minutes** transfers elapsed minutes to the input before manual saving. Avoid running a second timer on a different device. The server stores saved minutes, not a running clock.
+Use **Add session** to enter start, end, subject, type and topic. Sessions are editable and cannot overlap or cross midnight. The first timed session on a date replaces older minute estimates in totals for that date. Removing the last session restores them. Mark lectures manually in **Syllabus**. Dated **History** entries also give access to old practice records, notes and comments.
 
 Run `node --test test/render.test.js` to render student and mentor routes with fixtures. Run `npm run build` to check the production PWA.
 

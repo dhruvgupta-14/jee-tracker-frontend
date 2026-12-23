@@ -10,7 +10,7 @@ const LEVEL_COLORS = [
   'var(--color-heat-4)',
 ];
 
-// Activity = lectures + practice sessions done that day.
+// Older dates have only lecture and practice counts.
 function level(n) {
   if (n <= 0) return 0;
   if (n <= 2) return 1;
@@ -49,7 +49,9 @@ export default function Heatmap({ days }) {
             {weeks.map((week, wi) => (
               <div key={wi} className="grid flex-1 grid-rows-7 gap-[3px]">
                 {week.map((d) => {
-                  const total = d.lectures + d.practice;
+                  const total = d.sessions || d.lectures + d.practice;
+                  const description = d.sessions ? d.sessions + ' sessions, ' + d.minutes + ' min'
+                    : d.lectures + ' lectures, ' + d.practice + ' practice sessions';
                   const isInfo = info?.date === d.date;
                   return (
                     <button
@@ -59,8 +61,8 @@ export default function Heatmap({ days }) {
                       onFocus={() => setHover(d)}
                       onClick={() => setHover(d)}
                       aria-pressed={isInfo}
-                      title={`${fmtDate(d.date)}: ${d.lectures} lectures, ${d.practice} practice`}
-                      aria-label={`${fmtDate(d.date)}: ${d.lectures} lectures, ${d.practice} practice sessions`}
+                      title={fmtDate(d.date) + ' · ' + description}
+                      aria-label={fmtDate(d.date) + ' · ' + description}
                       className="heat-cell h-[18px] min-w-[18px] rounded-[4px]"
                       style={{
                         background: LEVEL_COLORS[level(total)],
@@ -80,7 +82,9 @@ export default function Heatmap({ days }) {
         <span className="tabular">
           {info && (
             <>
-              <span className="text-ink">{fmtDate(info.date)}</span> · {info.lectures} lectures · {info.practice} practice
+              <span className="text-ink">{fmtDate(info.date)}</span> · {info.sessions
+                ? info.sessions + ' sessions · ' + info.minutes + ' min'
+                : info.lectures + ' lectures · ' + info.practice + ' practice'}
             </>
           )}
         </span>

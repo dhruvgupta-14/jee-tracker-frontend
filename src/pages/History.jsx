@@ -36,8 +36,8 @@ export default function History() {
   for (const d of data || []) {
     totals.lectures += d.lectures;
     totals.practice += d.practiceDone;
-    totals.minutes += d.practiceMinutes;
-    if (d.lectures + d.practiceDone > 0) totals.active++;
+    totals.minutes += d.minutes || 0;
+    if (d.sessionCount || d.lectures + d.practiceDone > 0) totals.active++;
     for (const s of SUBJECTS) totals.bySubject[s.id] += d.lecturesBySubject[s.id] || 0;
   }
 
@@ -79,7 +79,7 @@ export default function History() {
               {Array.from({ length: days }, (_, i) => {
                 const date = `${month}-${String(i + 1).padStart(2, '0')}`;
                 const d = byDate.get(date);
-                const total = (d?.lectures || 0) + (d?.practiceDone || 0);
+                const total = d?.sessionCount || (d?.lectures || 0) + (d?.practiceDone || 0);
                 const future = date > today;
                 const lv = level(total);
                 const cls = `flex min-h-11 sm:aspect-square flex-col items-center justify-center rounded-xl text-xs ${
@@ -90,7 +90,7 @@ export default function History() {
                     <span className="tabular font-medium">{i + 1}</span>
                     {total > 0 && (
                       <span className={`tabular text-[9px] sm:text-xs ${lv >= 3 ? 'text-page' : 'text-ink'}`}>
-                        {d.lectures}L·{d.practiceDone}P
+                        {d.sessionCount ? (d.minutes / 60).toFixed(1) + 'h' : d.lectures + 'L·' + d.practiceDone + 'P'}
                       </span>
                     )}
                   </>
@@ -102,10 +102,10 @@ export default function History() {
                 ) : (
                   <Link
                     key={date}
-                    to={date === today ? '/today' : `/day/${date}`}
+                    to={`/day/${date}`}
                     className={cls}
                     style={{ background: LEVEL_COLORS[lv] }}
-                    aria-label={`${date}: ${d?.lectures || 0} lectures, ${d?.practiceDone || 0} practice sessions`}
+                    aria-label={`${date}: ${d?.lectures || 0} lectures, ${d?.practiceDone || 0} practice sessions, ${d?.minutes || 0} minutes`}
                   >
                     {inner}
                   </Link>
@@ -133,7 +133,7 @@ export default function History() {
               <dd className="mt-1 text-lg font-semibold">{totals.practice}</dd>
             </div>
             <div className="rounded-xl bg-page p-3">
-              <dt className="text-xs text-ink-2">Practice time</dt>
+              <dt className="text-xs text-ink-2">Study time</dt>
               <dd className="mt-1 text-lg font-semibold">{Math.round((totals.minutes / 60) * 10) / 10} h</dd>
             </div>
           </dl>

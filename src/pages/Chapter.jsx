@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Check, Undo2 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { setChapterNote, setLecture, setStage, useApiMutation, useChapter } from '../lib/queries.js';
@@ -88,7 +88,9 @@ export default function ChapterPage() {
   const { id } = useParams();
   const { canEdit } = useAuth();
   const { data: ch, isLoading, error, refetch } = useChapter(id);
-  const [sel, setSel] = useState(null);
+  const [params] = useSearchParams();
+  const [sel, setSel] = useState(() => Number(params.get('lecture')) || null);
+  const [watchedOn, setWatchedOn] = useState(todayStr);
   const lec = useApiMutation(setLecture);
   const note = useApiMutation(setChapterNote);
 
@@ -168,10 +170,11 @@ export default function ChapterPage() {
               {canEdit && (
                 <Button
                   size="sm"
+                  disabled={!selected.done && !watchedOn}
                   variant={selected.done ? 'ghost' : 'primary'}
                   loading={lec.isPending}
                   onClick={() =>
-                    lec.mutate({ chapterId: ch.id, no: selected.no, done: !selected.done, date: todayStr() })
+                    lec.mutate({ chapterId: ch.id, no: selected.no, done: !selected.done, date: selected.done ? todayStr() : watchedOn })
                   }
                 >
                   {selected.done ? (
@@ -186,6 +189,11 @@ export default function ChapterPage() {
                 </Button>
               )}
             </div>
+            {canEdit && !selected.done && <label className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+              Watched on
+              <input type="date" className="field max-w-48" value={watchedOn} max={todayStr()}
+                onChange={e => setWatchedOn(e.target.value)}/>
+            </label>}
             <NoteEditor key={selected.no}
               value={selected.note}
               readOnly={!canEdit}
@@ -235,7 +243,7 @@ export default function ChapterPage() {
         </Card>
       )}
 
-      <Comments key={ch.id} targetType="chapter" targetId={ch.id} />
+      <Comments key={'comments-' + ch.id} targetType="chapter" targetId={ch.id} />
       </div>
       </div>
     </div>

@@ -123,11 +123,6 @@
   .destination.selected { background: color-mix(in srgb, var(--color-accent) 11%, transparent); color: var(--color-accent); }
   .panel { box-shadow: 0 3px 12px #05091018; }
   .panel h2 { font-weight: 600; }
-  .study-summary {
-    background: radial-gradient(ellipse at top right, #25436380, transparent 62%), linear-gradient(112deg,#172c30,#14202f);
-    border: 1px solid #95cfdf30;
-    border-radius: 1.25rem;
-  }
   .session > summary { list-style: none; }
   .session > summary::-webkit-details-marker { display: none; }
   .session[open] > summary .arrow { transform: rotate(180deg); }

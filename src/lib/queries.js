@@ -55,6 +55,12 @@ export const setStage = ({ chapterId, stage, ...body }) =>
 export const setChapterNote = ({ chapterId, note }) =>
   api(`/chapters/${chapterId}/note`, { method: 'PUT', body: { note } });
 
+export const saveSession = ({ date, id, remove, ...body }) =>
+  api(`/daily/${date}/sessions` + (id ? '/' + id : ''), {
+    method: remove ? 'DELETE' : id ? 'PUT' : 'POST',
+    body: remove ? undefined : body,
+  });
+
 export const setPractice = ({ date, slot, ...body }) =>
   api(`/daily/${date}/practice/${slot}`, { method: 'PUT', body });
 

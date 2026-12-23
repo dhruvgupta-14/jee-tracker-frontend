@@ -4,7 +4,6 @@ import {
   BookOpen, CalendarDays, ChartLine, ClipboardList, History, House,
   ListChecks, LoaderCircle, Settings, SquareCheckBig,
 } from 'lucide-react';
-import { ActiveTimer } from './FocusTimer.jsx';
 import { subscribeSlow } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 
@@ -46,7 +45,7 @@ function Account({ user, isStudent }) {
 function Destinations({ links, mobile = false }) {
   const { pathname } = useLocation();
   const parent = { chapter: '/syllabus', baseline: '/syllabus', day: '/today',
-    ...(mobile && { tasks: '/today', history: '/analytics', review: '/home' }) };
+    ...(mobile && { history: '/analytics', review: '/home' }) };
   return links.map(([to, name, Icon]) =>
     <NavLink key={to} to={to} className={({isActive}) =>
       'destination' + (isActive || parent[pathname.split('/')[1]] === to ? ' selected' : '')}>
@@ -92,7 +91,6 @@ export default function Layout() {
         <LoaderCircle size={14} className="animate-spin" />Connecting to the tracker. This can take a minute.
       </p>}
       <main id="workspace" className={'workspace ' + (expanded ? 'max-w-[1250px]' : 'max-w-3xl')}>
-        <ActiveTimer />
         <Outlet />
       </main>
       <nav aria-label="Mobile navigation" className="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">

@@ -36,7 +36,10 @@ test('student and mentor routes render with saved data', async t => {
       live:{title:'Hydrolysis',url:'https://unacademy.com',providerLesson:7}},
   ]});
   set(['day',date],{...today,practice:[{slot:1,minutes:0}],lectureMinutes:0,practiceMinutes:0,
-    lectures:[],targets:{practiceSessions:3,lecturesPerSubject:1}});
+    minutes:165,sessions:[
+      {id:'a',start:'08:00',end:'09:30',minutes:90,topic:'Trigonometry',subject:'maths',type:'lecture'},
+      {id:'b',start:'10:00',end:'11:15',minutes:75,topic:'Centre of mass',subject:'physics',type:'practice'},
+    ],lectures:[],targets:{practiceSessions:3,lecturesPerSubject:1}});
   set(['settings'],{practiceSessions:3,lecturesPerSubject:1,restDay:null,targetMinutes:180});
   set(['dashboard'],{today,streak:{current:0,longest:0},subjects:[],overall:{},backlog:[],last7:[],recentComments:[],heatmap:[]});
   set(['tasks'],[{_id:'t',title:'Example task',status:'todo',date}]);
@@ -54,7 +57,7 @@ test('student and mentor routes render with saved data', async t => {
   for (const role of ['student','viewer']) {
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
-      '/home':'Weekly review','/today':'Example task','/schedule':'Ideal schedule','/syllabus':'Earlier work',
+      '/home':'Weekly review','/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
       '/chapter/demo':'Exam practice','/analytics':'Focused hours','/review':'Weekly review',
       '/tasks':'All tasks','/baseline':'Earlier work','/history':'History','/settings':'Settings',
     })) {
@@ -64,8 +67,19 @@ test('student and mentor routes render with saved data', async t => {
       assert.ok(markup.toLowerCase().includes(label.toLowerCase()),role+' '+path+' expected '+label);
     }
     const day = render('/today');
-    assert.match(day, /Daily progress/);
-    assert.match(day, /Suggested · .*Kinematics/);
+    assert.match(day, /Today’s schedule/);
+    assert.match(day, /Kinematics/);
+    assert.match(day, /chapter\/demo\?lecture=2/);
+    assert.match(day, /Recording/);
+    assert.match(day, /Add session/);
+    assert.match(day, /2h 45m/);
+    assert.match(day, /Edit Trigonometry at 08:00/);
+    assert.match(day, /Centre of mass/);
+    assert.equal(day.match(/<section/g)?.length,2);
+    assert.doesNotMatch(day, /Example task|Daily progress|Mark lecture|Practice records|Day note|Comments|Start timer|Weekly guidance/);
+    assert.match(render('/tasks'), /Example task/);
+    assert.match(render('/day/'+date+'?practice=1'), /Practice records/);
+    assert.match(render('/chapter/demo?lecture=2'), /Watched on/);
     const past = render('/schedule?date='+yesterday);
     assert.equal(past.match(/>Watched</g)?.length,2);
     assert.match(past,/Missed · .*Physics/);
@@ -75,7 +89,6 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(plan,/Recording.*Lesson .*7/);
     assert.match(plan,/Kinematics/);
     assert.doesNotMatch(plan,/Trig|Adjust|Preview/);
-    assert.match(day, /<details class="session">/);
     assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
     assert.match(render('/syllabus?s=physics&filter=Complete'), /No matching chapters/);
     assert.match(render('/syllabus?s=physics&filter=Ongoing'), /Kinematics/);

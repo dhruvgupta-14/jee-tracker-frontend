@@ -112,7 +112,7 @@ export default function Tasks({ date = todayStr(), full = false }) {
             {t.chapterId && <Link to={'/chapter/' + t.chapterId} className="text-xs underline">View chapter</Link>}
             <p className="text-xs text-ink-2">{t.mentor ? 'Mentor' : t.author} · {t.kind} · {fmtDate(t.date) || 'No date'} · {t.priority}</p>
             {t.note && <p className="whitespace-pre-wrap text-xs">{t.note}</p>}
-            {Boolean(linked) && <Link className="block text-xs underline" to={t.lecture ? '/chapter/' + t.chapterId : t.date > todayStr() ? '/schedule' : '/day/' + t.date}>
+            {Boolean(linked) && <Link className="block text-xs underline" to={t.lecture ? '/chapter/' + t.chapterId : t.date > todayStr() ? '/schedule' : '/day/' + t.date + '?practice=' + t.practice}>
               {t.lecture ? 'Open linked lecture ' + t.lecture : 'Open practice slot ' + t.practice}</Link>}
             {t.status === 'doing' && <Badge tone="warn">In progress</Badge>}
             {t.status === 'dismissed' ? <button onClick={() => change(t,{status:'todo'})}>Restore</button> : !done &&
