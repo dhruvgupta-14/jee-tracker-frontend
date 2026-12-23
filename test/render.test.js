@@ -76,7 +76,7 @@ test('student and mentor routes render with saved data', async t => {
     set(statsKey,sessions);
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
-      '/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
+      '/today':'Study sessions','/schedule':'Next week','/syllabus':'Earlier work',
       '/chapter/demo':'JEE Main PYQs','/analytics':'Study hours','/review':'Weekly review',
       '/tasks':'To-do','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
     })) {
@@ -109,16 +109,18 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(chapter,/JEE Advanced PYQs/);
     assert.doesNotMatch(chapter,/Class notes|Exam practice|Mistake|Retry/);
     assert.match(render('/syllabus'),/Lectures left/);
-    const past = render('/schedule?date='+yesterday);
-    assert.equal(past.match(/>Watched</g)?.length,2);
+    const scheduleDay = date => render('/schedule?date='+date).split('data-date="'+date+'"')[1].split('</section>')[0];
+    assert.equal(render('/schedule').match(/data-date=/g).length,7);
+    const past = scheduleDay(yesterday);
+    assert.equal(past.match(/aria-label="Watched"/g)?.length,2);
     assert.match(past,/Missed · .*Physics/);
     assert.match(past,/Live · Lesson .*7/);
     assert.doesNotMatch(past,/Kinematics|Adjust|Preview/);
-    const plan = render('/schedule?date='+date);
+    const plan = scheduleDay(date);
     assert.match(plan,/Recording.*Lesson .*7/);
     assert.match(plan,/Kinematics/);
     assert.doesNotMatch(plan,/Trig|Adjust|Preview/);
-    assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
+    assert.match(render('/schedule?view=Month&date=2027-02-20'), /data-date="2027-02-20"/);
     assert.match(render('/syllabus?s=physics&filter=Core+done'), /No matching chapters/);
     assert.match(render('/syllabus?s=physics&filter=Ongoing'), /Kinematics/);
     const report = render('/analytics');

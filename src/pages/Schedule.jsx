@@ -1,10 +1,10 @@
 import { SUBJECTS } from '../lib/constants.js';
 import { Link, useSearchParams } from 'react-router';
-import { CalendarDays, ChevronLeft, ChevronRight, Radio } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Radio } from 'lucide-react';
 import { useApiMutation, useSchedule, useChapters } from '../lib/queries.js';
 import { api } from '../lib/api.js';
-import { isDateStr, todayStr, fmtDate, addDays, mondayIndex } from '../lib/dates.js';
-import { Badge, Card, ErrorBox, Button, Loading, Segmented, SubjectLabel } from '../components/ui.jsx';
+import { isDateStr, fmtDate, fmtLongDate, addDays, mondayIndex } from '../lib/dates.js';
+import { Card, ErrorBox, Button, Loading, SubjectLabel } from '../components/ui.jsx';
 
 function Reconcile({ row }) {
   const { data } = useChapters();
@@ -19,107 +19,81 @@ function Reconcile({ row }) {
   </Card>;
 }
 
-function ScheduleCalendar({ date, select, days, rows, today }) {
-  return <Card title={fmtDate(date, { month: 'long', year: 'numeric' })} subtitle="Select a date to see its lectures.">
-    <div className="grid grid-cols-7 gap-1 text-center sm:gap-2">
-      {['M','T','W','T','F','S','S'].map((day,i) => <span key={i} className="pb-1 text-xs text-ink-2">{day}</span>)}
-      {Array.from({length: mondayIndex(days[0])}, (_, i) => <span key={i}/>)}
-      {days.map(d => {
-        const lectures = rows.filter(r => r.date === d);
-        const subjects = new Set(lectures.map(r => r.subject));
-        const live = rows.some(r => r.live && r.original === d);
-        return <button key={d} type="button" aria-label={fmtDate(d) + ', ' + lectures.length + ' lectures' + (live ? ', live class' : '')}
-          aria-pressed={date === d} onClick={() => select(d)}
-          className={'flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-lg border text-xs font-medium sm:min-h-14 sm:text-sm ' +
-            (date === d ? 'border-accent bg-accent/15 text-accent' : d === today ? 'border-axis bg-surface-2' : 'border-transparent bg-page hover:bg-surface-2')}>
-          {Number(d.slice(-2))}
-          <span className="flex h-1.5 items-center gap-0.5">
-            {[...subjects].map(subject => <span key={subject} className="size-1.5 rounded-full"
-              style={{background: 'var(--color-' + subject + ')'}}/>)}
-            {live && <span className="size-1.5 rotate-45 bg-ink"/>}
-          </span>
-        </button>;
-      })}
-    </div>
-    <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ink-2">
-      <SubjectLabel id="physics" short/><SubjectLabel id="chemistry" short/><SubjectLabel id="maths" short/>
-      <span className="flex items-center gap-1.5"><span className="size-1.5 rotate-45 bg-ink"/> Live</span>
-    </div>
-  </Card>;
+function DayPlan({ date, plan, selected }) {
+  const { rows, today } = plan;
+  const items = rows.filter(r => r.date === date);
+  const rest = new Date(date + 'T00:00:00Z').getUTCDay() === plan.restDay;
+  const live = rows.find(r => r.live && r.original === date && r.date !== date);
+  const missed = date >= plan.startsOn && date < today && !rest ? SUBJECTS.filter(s =>
+    !items.some(r => r.subject === s.id) && live?.subject !== s.id &&
+    rows.some(r => r.subject === s.id && !r.live && r.date > date)
+  ) : [];
+  const title = (date === today ? 'Today · ' : '') + fmtDate(date) + (rest ? ' · Rest day' : '');
+  return <section data-date={date} className={'rounded-xl border px-3 py-2 sm:px-4 ' +
+    (selected ? 'border-accent/50 bg-accent/5' : 'border-line bg-surface')}>
+    <h2 className="mb-1 text-sm font-semibold">
+      {date > today ? title : <Link className="inline-flex items-center gap-2 py-1 hover:text-accent"
+        to={date === today ? '/today' : '/day/' + date}>{title}<CalendarDays size={14} className="text-ink-2"/></Link>}
+    </h2>
+    {items.map(r => <div key={r.id} className="flex items-center gap-2 text-sm">
+      <Link className="flex min-w-0 flex-1 items-center gap-2 py-2 hover:text-accent"
+        to={'/chapter/' + r.chapterId + '?lecture=' + r.no}>
+        <SubjectLabel id={r.subject} short className="w-14 shrink-0 text-xs text-ink-2"/>
+        <span className="min-w-0 truncate" title={r.name}>{r.name}</span>
+        <span className="shrink-0 text-xs tabular">L{r.no}</span>
+      </Link>
+      {r.done && <CircleCheck className="shrink-0 text-good-text" size={16} aria-label="Watched"/>}
+      {r.live && <a href={r.live.url} target="_blank" rel="noreferrer" title={r.live.title}
+        aria-label={(r.original === date ? 'Live' : 'Recording') + ' · Lesson ' + r.live.providerLesson + ' · ' + r.live.title}
+        className="inline-flex shrink-0 items-center gap-1 py-2 text-xs font-medium text-chemistry">
+        {r.original === date ? <><Radio size={13}/>Live</> : 'Recording'} {r.live.providerLesson} ↗
+      </a>}
+    </div>)}
+    {live && <p className="py-1 text-xs text-ink-2">
+      <a className="underline" href={live.live.url} target="_blank" rel="noreferrer">Live · Lesson {live.live.providerLesson}</a>
+      {' · '}{live.done ? (live.doneOn ? 'Watched ' + fmtDate(live.doneOn) : 'Watched earlier')
+        : live.needsConfirmation ? 'Previously watched' : 'Missed · Recording ' + fmtDate(live.date)}
+    </p>}
+    {missed.length > 0 && <p className="py-1 text-xs text-ink-2">Missed · {missed.map(s => s.label).join(', ')}</p>}
+    {!items.length && !live && !missed.length && <p className="py-1 text-sm text-ink-2">
+      {date < today ? 'No lectures logged' : 'Open for rest or revision'}
+    </p>}
+  </section>;
 }
 
 export default function Schedule() {
-  const { data: plan, error, refetch } = useSchedule({ watch: true });
-  const today = plan?.today ?? todayStr();
+  const { data: plan, error, refetch } = useSchedule({ watch:true });
   const [params, setParams] = useSearchParams();
-  const requested = params.get('date');
-  const date = isDateStr(requested) ? requested : today;
-  const views = ['Day', 'Week', 'Month'];
-  const view = views.includes(params.get('view')) ? params.get('view') : requested ? 'Day' : 'Week';
-  function navigate(nextDate, nextView) {
-    if (!isDateStr(nextDate)) return;
-    setParams({ date: nextDate, view: nextView }, { replace: true });
-  }
-  const setDate = d => navigate(d, view);
-  const setView = v => navigate(date, v);
   if (error && !plan) return <ErrorBox error={error} onRetry={refetch}/>;
   if (!plan) return <Loading/>;
-  const rows = plan.rows;
-  const pending = rows.find(r => r.needsConfirmation);
-  const start = view === 'Month' ? date.slice(0, 7) + '-01' : view === 'Week' ? addDays(date, -mondayIndex(date)) : date;
-  const count = view === 'Month' ? new Date(Date.UTC(+date.slice(0,4), +date.slice(5,7), 0)).getUTCDate() : view === 'Week' ? 7 : 1;
-  const days = Array.from({ length: count }, (_, i) => addDays(start, i));
-  const offset = dir => setDate(addDays(start, dir > 0 ? count : -1));
-  return <div className="space-y-4">
-    <div className="flex items-center justify-between">
-      <h1>Ideal schedule</h1>
-      <button className="text-sm underline" onClick={() => navigate(today, 'Day')}>Today</button>
+  const requested = params.get('date');
+  const date = isDateStr(requested) ? requested : plan.today;
+  const start = addDays(date,-mondayIndex(date));
+  const pending = plan.rows.find(r => r.needsConfirmation);
+  function jump(next) {
+    if (isDateStr(next)) setParams(next === plan.today ? {} : {date:next},{replace:true});
+  }
+  return <div className="mx-auto max-w-5xl space-y-3">
+    <header className="flex items-center justify-between gap-2">
+      <h1>Schedule</h1>
+      <button className="text-sm text-accent" onClick={() => jump(plan.today)}>This week</button>
+    </header>
+    <div className="flex items-center justify-between gap-1 rounded-xl border border-line bg-surface p-1">
+      <button className="icon-button" aria-label="Previous week" onClick={() => jump(addDays(date,-7))}><ChevronLeft size={19}/></button>
+      <label className="relative flex min-w-0 items-center justify-center gap-2 py-2 text-center text-xs font-medium focus-within:underline sm:text-sm">
+        <CalendarDays size={16}/>{fmtDate(start,{day:'numeric',month:'short'})} – {fmtLongDate(addDays(start,6))}
+        <input type="date" aria-label="Jump to date" value={date} onChange={e => jump(e.target.value)}
+          onClick={e => e.currentTarget.showPicker?.()} className="absolute inset-0 h-full w-full cursor-pointer opacity-0"/>
+      </label>
+      <button className="icon-button" aria-label="Next week" onClick={() => jump(addDays(date,7))}><ChevronRight size={19}/></button>
     </div>
-    <p className="text-sm text-ink-2">Your lecture history updates this plan automatically.</p>
     {error && <ErrorBox error={error} onRetry={refetch}/>}
+    <div className="grid gap-3 md:grid-cols-2">
+      {Array.from({length:7},(_,i) => {
+        const day = addDays(start,i);
+        return <DayPlan key={day} date={day} plan={plan} selected={date === day}/>;
+      })}
+    </div>
     {pending && <Reconcile row={pending}/>}
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/50 p-2 md:flex-row md:items-center md:justify-between">
-    <div className="w-full md:max-w-sm"><Segmented options={views.map(id => ({ id, label: id }))} value={view} onChange={setView}/></div>
-    <div className="flex items-center justify-between">
-      <button className="icon-button" aria-label="Previous" onClick={() => offset(-1)}><ChevronLeft/></button>
-      <input className="field max-w-48 text-sm" type="date" aria-label="Jump to date" value={date} onChange={e => e.target.value && setDate(e.target.value)}/>
-      <button className="icon-button" aria-label="Next" onClick={() => offset(1)}><ChevronRight/></button>
-    </div>
-    </div>
-    <div className={view === 'Month' ? 'grid items-start gap-4 min-[900px]:grid-cols-2' :
-      view === 'Week' ? 'grid items-start gap-4 md:grid-cols-2 min-[1450px]:grid-cols-3' : 'mx-auto max-w-3xl'}>
-    {view === 'Month' && <ScheduleCalendar date={date} days={days} rows={rows} select={setDate} today={today}/>}
-    {(view === 'Month' ? [date] : days).map(d => {
-      const items = rows.filter(r => r.date === d);
-      const rest = new Date(d + 'T00:00:00Z').getUTCDay() === plan.restDay;
-      const live = rows.find(r => r.live && r.original === d && r.date !== d);
-      const missed = d >= plan.startsOn && d < today && !rest ? SUBJECTS.filter(s =>
-        !items.some(r => r.subject === s.id) && live?.subject !== s.id &&
-        rows.some(r => r.subject === s.id && !r.live && r.date > d)
-      ) : [];
-      return <Card key={d} title={fmtDate(d) + (rest ? ' · Rest day' : '')}
-        className={d === today ? 'border-physics' : ''}
-        action={d <= today && <Link aria-label="Open day" to={'/day/' + d}><CalendarDays size={18}/></Link>}>
-        {!items.length && !live && !missed.length && <p className="text-sm text-ink-2">
-          {d < today ? 'No lectures logged' : 'Open for rest or revision'}
-        </p>}
-        <div className="divide-y divide-line">{items.map(r => <div key={r.id} className="py-3 first:pt-0 last:pb-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SubjectLabel id={r.subject} className="text-xs"/>
-            {r.live && <Badge icon={Radio} tone="warn">{d === r.original ? 'Live' : 'Recording'} · Lesson {r.live.providerLesson}</Badge>}
-            {r.done && <Badge tone="good">Watched</Badge>}
-          </div>
-          <Link className="mt-1 block text-sm font-medium hover:text-accent" to={'/chapter/' + r.chapterId}>{r.name} · L{r.no}</Link>
-          {r.live && <a href={r.live.url} target="_blank" rel="noreferrer" className="text-sm text-physics underline">{r.live.title} ↗</a>}
-        </div>)}</div>
-        {live && <p className="mt-2 text-xs text-ink-2">
-          <a className="underline" href={live.live.url} target="_blank" rel="noreferrer">Live · Lesson {live.live.providerLesson}</a>
-          {' · '}{live.done ? (live.doneOn ? 'Watched ' + fmtDate(live.doneOn) : 'Watched earlier')
-            : live.needsConfirmation ? 'Previously watched' : 'Missed · Recording ' + fmtDate(live.date)}
-        </p>}
-        {missed.length > 0 && <p className="mt-2 text-xs text-ink-2">Missed · {missed.map(s => s.label).join(', ')}</p>}
-      </Card>;
-    })}
-    </div>
   </div>;
 }
