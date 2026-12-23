@@ -45,7 +45,7 @@ export default function Day() {
   return <div className="mx-auto max-w-3xl space-y-4">
     <header className="flex items-center justify-between gap-3">
       <h1>{requested ? 'Study log' : 'Today'}</h1>
-      <Link to="/history" className="inline-flex items-center gap-2 py-2 text-sm text-ink-2 hover:text-accent">
+      <Link to="/analytics/history" className="inline-flex items-center gap-2 py-2 text-sm text-ink-2 hover:text-accent">
         <CalendarDays size={16}/>{fmtDate(date, {weekday:'short', day:'numeric', month:'short', year:'numeric'})}
       </Link>
     </header>

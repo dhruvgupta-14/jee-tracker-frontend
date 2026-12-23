@@ -76,9 +76,9 @@ test('student and mentor routes render with saved data', async t => {
     set(statsKey,sessions);
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
-      '/home':'Weekly review','/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
+      '/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
       '/chapter/demo':'Exam practice','/analytics':'Study hours','/review':'Weekly review',
-      '/tasks':'All tasks','/baseline':'Earlier work','/history':'History','/settings':'Settings',
+      '/tasks':'All tasks','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
     })) {
       const markup = render(path);
       assert.match(markup, /aria-label="Mobile navigation"/);
@@ -86,6 +86,10 @@ test('student and mentor routes render with saved data', async t => {
       assert.ok(markup.toLowerCase().includes(label.toLowerCase()),role+' '+path+' expected '+label);
     }
     const day = render('/today');
+    const nav = day.match(/<nav aria-label="Mobile navigation"[\s\S]*?<\/nav>/)[0];
+    assert.equal(nav.match(/<a /g).length,5);
+    assert.match(nav,/Today.*Schedule.*Syllabus.*To-do.*Analytics/);
+    assert.doesNotMatch(nav,/History|Weekly review|Home/);
     assert.match(day, /Today’s schedule/);
     assert.match(day, /Kinematics/);
     assert.match(day, /chapter\/demo\?lecture=2/);

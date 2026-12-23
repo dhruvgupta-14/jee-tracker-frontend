@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import {
-  BookOpen, CalendarDays, ChartLine, ClipboardList, History, House,
+  BookOpen, CalendarDays, ChartLine,
   ListChecks, LoaderCircle, Settings, SquareCheckBig,
 } from 'lucide-react';
 import { subscribeSlow } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 
 const MAIN = [
-  ['/home', 'Home', House],
   ['/today', 'Today', SquareCheckBig],
   ['/schedule', 'Schedule', CalendarDays],
   ['/syllabus', 'Syllabus', BookOpen],
-  ['/analytics', 'Stats', ChartLine],
-];
-const MORE = [
-  ['/tasks', 'All tasks', ListChecks],
-  ['/review', 'Weekly review', ClipboardList],
-  ['/history', 'History', History],
+  ['/tasks', 'To-do', ListChecks],
+  ['/analytics', 'Analytics', ChartLine],
 ];
 
 function Brand() {
@@ -42,15 +37,14 @@ function Account({ user, isStudent }) {
   </Link>;
 }
 
-function Destinations({ links, mobile = false }) {
+function Destinations() {
   const { pathname } = useLocation();
-  const parent = { chapter: '/syllabus', baseline: '/syllabus', day: '/today',
-    ...(mobile && { history: '/analytics', review: '/home' }) };
-  return links.map(([to, name, Icon]) =>
+  const parent = { chapter: '/syllabus', baseline: '/syllabus', day: '/today' };
+  return MAIN.map(([to, name, Icon]) =>
     <NavLink key={to} to={to} className={({isActive}) =>
       'destination' + (isActive || parent[pathname.split('/')[1]] === to ? ' selected' : '')}>
       <Icon size={20} strokeWidth={1.8} />
-      {mobile || name !== 'Stats' ? name : 'Analytics'}
+      {name}
     </NavLink>
   );
 }
@@ -65,8 +59,7 @@ export default function Layout() {
     if (action !== 'POP') window.scrollTo(0, 0);
   }, [pathname, action]);
 
-  const expanded = ['/today','/schedule','/home','/analytics','/syllabus','/baseline','/review','/history'].includes(pathname)
-    || pathname.startsWith('/day/') || pathname.startsWith('/chapter/');
+  const expanded = ['/schedule', '/analytics', '/analytics/history', '/syllabus', '/baseline'].includes(pathname);
   return (
     <div className="min-h-dvh lg:pl-56">
       <a href="#workspace" className="sr-only focus:not-sr-only">Skip to content</a>
@@ -74,18 +67,13 @@ export default function Layout() {
         <div className="px-2 pb-9 pt-3"><Brand /></div>
         <nav aria-label="Workspace" className="space-y-1">
           <p className="eyebrow px-3 pb-2">Class 11</p>
-          <Destinations links={MAIN} />
-          <p className="eyebrow px-3 pb-2 pt-7">Study tools</p>
-          <Destinations links={MORE} />
+          <Destinations />
         </nav>
         <div className="mt-auto pt-6"><Account {...auth}/></div>
       </aside>
       <header className="mobile-top sticky top-0 z-20 flex items-center justify-between border-b border-line bg-page/95 px-4 pb-2 backdrop-blur lg:hidden">
         <Brand />
-        <div className="flex items-center gap-2">
-          <Link to="/tasks" className="icon-button" aria-label="All tasks"><ListChecks size={20}/></Link>
-          <Account {...auth}/>
-        </div>
+        <Account {...auth}/>
       </header>
       {slow && <p role="status" className="flex items-center justify-center gap-2 bg-surface-2 px-4 py-2 text-xs text-ink-2">
         <LoaderCircle size={14} className="animate-spin" />Connecting to the tracker. This can take a minute.
@@ -94,7 +82,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <nav aria-label="Mobile navigation" className="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
-        <Destinations links={MAIN} mobile />
+        <Destinations />
       </nav>
     </div>
   );

@@ -165,7 +165,7 @@ export default function Analytics() {
   return <div className="mx-auto max-w-5xl space-y-4">
     <div className="flex items-center justify-between">
       <h1>Analytics</h1>
-      <Link className="text-sm underline" to="/history">History</Link>
+      <Link className="text-sm underline" to="/analytics/history">History</Link>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="w-full md:max-w-sm max-sm:[&_button]:flex-auto"><Segmented options={ranges} value={range} onChange={setRange}/></div>

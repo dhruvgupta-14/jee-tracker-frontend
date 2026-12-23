@@ -43,7 +43,9 @@ export default function History() {
 
   return (
     <div className="space-y-4">
-      <h1>History</h1>
+      <div className="flex items-center justify-between">
+        <h1>History</h1><Link className="text-sm underline" to="/analytics">Analytics</Link>
+      </div>
 
       <div className="grid items-start gap-4 min-[900px]:grid-cols-[1.4fr_1fr]">
       <Card>

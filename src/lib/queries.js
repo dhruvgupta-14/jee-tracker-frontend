@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api.js';
 
-export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
-
 export const useChapters = () =>
   useQuery({ queryKey: ['chapters'], queryFn: () => api('/chapters').then((r) => r.chapters) });
 
