@@ -5,7 +5,7 @@ import { SUBJECTS, STAGES, STAGE_STATUS } from '../lib/constants.js';
 import { Button, Card, ErrorBox, Loading, Segmented } from '../components/ui.jsx';
 
 function snapshot(c) {
-  return { numbers: c.doneNos, stages: Object.fromEntries(STAGES.filter(s => s.id !== 'sheet' || !c.practiceSets?.length).map(s => [s.id, c.stages[s.id].status])) };
+  return { numbers: c.doneNos, stages: Object.fromEntries(STAGES.map(s => [s.id, c.stages[s.id]?.status || 'todo'])) };
 }
 
 function Row({ chapter: c }) {

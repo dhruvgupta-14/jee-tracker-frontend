@@ -22,7 +22,7 @@ test('student and mentor routes render with saved data', async t => {
   const set = (key,value) => query.setQueryData(key,value);
   const ch = {id:'demo',subject:'physics',name:'Kinematics',classLevel:11,totalLectures:2,
     lecturesDone:1,doneNos:[1],datedNos:[],ongoing:true,score:50,stages:Object.fromEntries(
-      ['sheet','shortNotes','classNotes','pyq'].map(k=>[k,{status:'todo', doneCount:0,totalCount:0}])
+      ['sheet','shortNotes','pyqMain','pyqAdvanced'].map(k=>[k,{status:'todo', doneCount:0,totalCount:0}])
     ),lectures:[{no:1,done:true},{no:2,done:false}]};
   const counts = {physics:0,chemistry:0,maths:0};
   const today = {date,lecturesBySubject:counts,lecturesPerSubject:1,lectures:0,practiceDone:0,practiceTarget:3};
@@ -77,7 +77,7 @@ test('student and mentor routes render with saved data', async t => {
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
       '/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
-      '/chapter/demo':'Exam practice','/analytics':'Study hours','/review':'Weekly review',
+      '/chapter/demo':'JEE Main PYQs','/analytics':'Study hours','/review':'Weekly review',
       '/tasks':'All tasks','/baseline':'Earlier work','/analytics/history':'History','/settings':'Settings',
     })) {
       const markup = render(path);
@@ -103,6 +103,10 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(render('/tasks'), /Example task/);
     assert.match(render('/day/'+date+'?practice=1'), /Practice records/);
     assert.match(render('/chapter/demo?lecture=2'), /Watched on/);
+    const chapter = render('/chapter/demo');
+    assert.match(chapter,/JEE Advanced PYQs/);
+    assert.doesNotMatch(chapter,/Class notes|Exam practice|Mistake|Retry/);
+    assert.match(render('/syllabus'),/Lectures left/);
     const past = render('/schedule?date='+yesterday);
     assert.equal(past.match(/>Watched</g)?.length,2);
     assert.match(past,/Missed · .*Physics/);
@@ -113,7 +117,7 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(plan,/Kinematics/);
     assert.doesNotMatch(plan,/Trig|Adjust|Preview/);
     assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
-    assert.match(render('/syllabus?s=physics&filter=Complete'), /No matching chapters/);
+    assert.match(render('/syllabus?s=physics&filter=Core+done'), /No matching chapters/);
     assert.match(render('/syllabus?s=physics&filter=Ongoing'), /Kinematics/);
     const report = render('/analytics');
     for (const label of ['Study sessions by day','Study hours by day','Custom','3h 30m','1h 10m / session','30m / day','By subject','By type','Test']) {

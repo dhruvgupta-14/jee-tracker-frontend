@@ -9,10 +9,10 @@ export const SUBJECT = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
 export const SESSION_TYPES = { lecture: 'Lecture', practice: 'Practice', revision: 'Revision', test: 'Test', other: 'Other' };
 
 export const STAGES = [
-  { id: 'classNotes', label: 'Class notes', short: 'Notes' },
-  { id: 'sheet', label: 'Practice', short: 'Practice', counts: true },
-  { id: 'pyq', label: 'PYQ', short: 'PYQ', counts: true },
-  { id: 'shortNotes', label: 'Short notes', short: 'Short' },
+  { id: 'sheet', label: 'Practice' },
+  { id: 'shortNotes', label: 'Short notes' },
+  { id: 'pyqMain', label: 'JEE Main PYQs' },
+  { id: 'pyqAdvanced', label: 'JEE Advanced PYQs' },
 ];
 
 export const STAGE_STATUS = [
