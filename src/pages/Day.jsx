@@ -112,23 +112,24 @@ function LectureSlot({ subject, date, day, chapters, canEdit, suggestion }) {
   const logged = day.lectures.filter((l) => l.subject === subject);
   const target = day.targets.lecturesPerSubject;
   const chs = useMemo(() => chapters.filter((c) => c.subject === subject).sort((a, b) => a.order - b.order), [chapters, subject]);
-  const fallback = chs.find(c => c.id === suggestion?.chapterId && !suggestion.done) || currentChapter(chs);
+  const fallback = chs.find(c => c.id === suggestion?.chapterId) || currentChapter(chs);
   const [chId, setChId] = useState('');
   const selected = chs.find((c) => c.id === chId && c.lecturesDone < c.totalLectures) || fallback;
-  const nextNo = selected && selected.id === suggestion?.chapterId && !suggestion.done ? suggestion.no : nextLectureNo(selected);
+  const nextNo = selected && selected.id === suggestion?.chapterId ? suggestion.no : nextLectureNo(selected);
   const [minutes, setMinutes] = useState('');
   const mark = useApiMutation(setLecture, { onSuccess: () => setMinutes('') });
 
   const latest = logged.at(-1);
   const description = latest
     ? 'L' + latest.lectureNo + ' · ' + latest.chapterName
+    : date < todayStr() ? 'No lecture logged'
     : selected ? 'L' + nextNo + ' · ' + selected.name : 'All lectures watched';
   return (
     <SessionRow subject={subject} title={subj.label} description={description}
       done={target > 0 && logged.length >= target} meta={logged.length + '/' + target}
-      live={suggestion?.live && suggestion.date === suggestion.original && !suggestion.done}>
+      live={suggestion?.live && suggestion.date === suggestion.original}>
       {suggestion && <div className="mb-3 text-sm">
-        <p className="text-ink-2">Suggested · {suggestion.name} L{suggestion.no} {suggestion.done && '✓'}</p>
+        <p className="text-ink-2">Suggested · {suggestion.name} L{suggestion.no}</p>
         {suggestion.live && <a className="text-physics underline" href={suggestion.live.url} target="_blank" rel="noreferrer">
           Unacademy {suggestion.live.providerLesson} · {suggestion.live.title} ↗</a>}
       </div>}
@@ -380,7 +381,7 @@ export default function Day() {
                 <div className="divide-y divide-line">
                   {SUBJECTS.map(s => (
                     <LectureSlot key={date + s.id} subject={s.id} date={date} day={day.data}
-                      suggestion={plan.data?.rows.find(r => r.date === date && r.subject === s.id)}
+                      suggestion={plan.data?.rows.find(r => !r.done && r.date === date && r.subject === s.id)}
                       chapters={chapters.data} canEdit={canEdit}/>
                   ))}
                 </div>

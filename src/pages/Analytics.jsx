@@ -113,7 +113,7 @@ export default function Analytics() {
     <div className="space-y-4">
     <Card title="Lecture forecast" subtitle="Pace uses the last 14 calendar days. Ideal dates follow the current schedule.">
       {dashboard.data.subjects.map(s => {
-        const remaining = plan.data.rows.filter(r => r.subject === s.subject && !r.done);
+        const remaining = plan.data.rows.filter(r => r.subject === s.subject && !r.done && !r.needsConfirmation);
         const end = remaining.map(r => r.date).sort().at(-1);
         return <div key={s.subject} className="mt-3 text-sm">
           <div className="flex justify-between"><SubjectLabel id={s.subject}/><span>{s.totalLectures-s.doneLectures} left</span></div>

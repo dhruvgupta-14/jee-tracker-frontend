@@ -34,7 +34,7 @@ Updates arrive automatically when you redeploy.
 |---|---|
 | Home | Mentor overview, weekly reviews, active doubts and next live class |
 | Today | Student landing page, suggested lectures, practice, timers, tasks and notes |
-| Schedule | Date-based suggestions, live links, preview and move recordings, confirm earlier Ionic work |
+| Schedule | Actual lecture history, automatic daily suggestions, fixed live links and missed recordings |
 | Syllabus | Core completion, chapter milestones, earlier work editor, exam log and revision |
 | Stats | Focused hours, accuracy, streak, pace, forecast and calendar history |
 | Profile | Daily targets, focus target, rest day, target date, install and logout |

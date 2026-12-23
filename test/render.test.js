@@ -15,7 +15,7 @@ test('student and mentor routes render with saved data', async t => {
   t.after(() => vite.close());
   const { default: App } = await vite.ssrLoadModule('/src/App.jsx');
   const { AuthProvider } = await vite.ssrLoadModule('/src/lib/auth.jsx');
-  const { todayStr } = await vite.ssrLoadModule('/src/lib/dates.js');
+  const { todayStr, addDays } = await vite.ssrLoadModule('/src/lib/dates.js');
   const date = todayStr();
   const query = new QueryClient({defaultOptions:{queries:{retry:false}}});
   const set = (key,value) => query.setQueryData(key,value);
@@ -27,7 +27,14 @@ test('student and mentor routes render with saved data', async t => {
   const today = {date,lecturesBySubject:counts,lecturesPerSubject:1,lectures:0,practiceDone:0,practiceTarget:3};
   set(['chapters'],[ch]);
   set(['chapter',ch.id],ch);
-  set(['schedule'],{rows:[{id:'p',chapterId:ch.id,name:ch.name,subject:'physics',date,original:date,no:2}],version:0});
+  const yesterday = addDays(date,-1);
+  const sample = {chapterId:ch.id, name:ch.name, subject:'physics'};
+  set(['schedule'],{today:date,startsOn:yesterday,restDay:null,rows:[
+    {...sample,id:'p',date,no:2,done:false},
+    ...[2,3].map(no => ({id:'m'+no,chapterId:'trig',name:'Trig',subject:'maths',date:yesterday,no,done:true,doneOn:yesterday})),
+    {id:'c',chapterId:'ionic',name:'Ionic',subject:'chemistry',date,original:yesterday,no:6,done:false,
+      live:{title:'Hydrolysis',url:'https://unacademy.com',providerLesson:7}},
+  ]});
   set(['day',date],{...today,practice:[{slot:1,minutes:0}],lectureMinutes:0,practiceMinutes:0,
     lectures:[],targets:{practiceSessions:3,lecturesPerSubject:1}});
   set(['settings'],{practiceSessions:3,lecturesPerSubject:1,restDay:null,targetMinutes:180});
@@ -58,6 +65,16 @@ test('student and mentor routes render with saved data', async t => {
     }
     const day = render('/today');
     assert.match(day, /Daily progress/);
+    assert.match(day, /Suggested · .*Kinematics/);
+    const past = render('/schedule?date='+yesterday);
+    assert.equal(past.match(/>Watched</g)?.length,2);
+    assert.match(past,/Missed · .*Physics/);
+    assert.match(past,/Live · Lesson .*7/);
+    assert.doesNotMatch(past,/Kinematics|Adjust|Preview/);
+    const plan = render('/schedule?date='+date);
+    assert.match(plan,/Recording.*Lesson .*7/);
+    assert.match(plan,/Kinematics/);
+    assert.doesNotMatch(plan,/Trig|Adjust|Preview/);
     assert.match(day, /<details class="session">/);
     assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
     assert.match(render('/syllabus?s=physics&filter=Complete'), /No matching chapters/);

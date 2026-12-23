@@ -66,5 +66,11 @@ export const postComment = (body) => api('/comments', { method: 'POST', body });
 
 export const deleteComment = (id) => api(`/comments/${id}`, { method: 'DELETE' });
 
-export const useSchedule = () => useQuery({ queryKey: ['schedule'], queryFn: () => api('/schedule') });
+export const useSchedule = ({ watch = false } = {}) => useQuery({
+  queryKey: ['schedule'],
+  queryFn: () => api('/schedule'),
+  staleTime: 0,
+  // Pick up a new study day or edits made by the other account while the plan is open.
+  refetchInterval: watch ? 60_000 : false,
+});
 export const useTasks = () => useQuery({ queryKey: ['tasks'], queryFn: () => api('/tasks').then(r => r.tasks) });
