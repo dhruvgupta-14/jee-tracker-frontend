@@ -33,6 +33,11 @@ export function fmtLongDate(s) {
   return fmtDate(s, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+export function duration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  return hours ? hours + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '') : minutes + 'm';
+}
+
 export function fmtTime(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: TZ });

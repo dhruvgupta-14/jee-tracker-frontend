@@ -1,133 +1,179 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useDashboard, useDays, useSettings, useSchedule } from '../lib/queries.js';
-import { todayStr, addDays, fmtDate, fmtLongDate } from '../lib/dates.js';
-import { SUBJECTS } from '../lib/constants.js';
-import { Card, ErrorBox, Loading, ProgressBar, Segmented, SubjectLabel } from '../components/ui.jsx';
+import { useSessionStats } from '../lib/queries.js';
+import { todayStr, addDays, fmtDate, fmtLongDate, isDateStr, duration } from '../lib/dates.js';
+import { SUBJECTS, SESSION_TYPES } from '../lib/constants.js';
+import { Card, ErrorBox, Loading, ProgressBar, Segmented } from '../components/ui.jsx';
 
-const duration = m => Math.floor(m / 60) + 'h ' + m % 60 + 'm';
-const sum = (days, key) => days.reduce((n, d) => n + (d[key] || 0), 0);
-const percent = (a,b) => b ? Math.round(100*a/b) + '%' : '—';
-const series = [
-  { id: 'minutes', label: 'Total' }, { id: 'lectureMinutes', label: 'Lectures' },
-  { id: 'practiceMinutes', label: 'Practice' }, { id: 'revision', label: 'Revision' },
+const ranges = [
+  { id: '7', label: '7 days' }, { id: '30', label: '30 days' },
+  { id: 'month', label: 'This month' }, { id: 'custom', label: 'Custom' },
 ];
+const types = Object.entries(SESSION_TYPES).map(([id,label]) => ({ id, label }));
+const distance = (from,to) => (Date.parse(to) - Date.parse(from)) / 86400000;
+const countLabel = n => n === 1 ? '1 session' : n + ' sessions';
 
-function Chart({ days, target }) {
-  const [metric, select] = useState('minutes');
-  const [index, setIndex] = useState(days.length - 1);
-  const selected = days[index];
-  const max = Math.max(60, metric === 'minutes' ? target : 0, ...days.map(d => d[metric] || 0));
-  const x = i => days.length === 1 ? 180 : 34 + 292 * i / (days.length-1);
-  const y = v => 136 - 116*v/max;
-  const pts = days.map((d,i) => d.minutes == null ? null : [x(i),y(d[metric] || 0)]);
-  const path = pts.map((pt,i) => pt ? (pts[i-1] ? 'L' : 'M') + pt.join(' ') : '').join(' ');
-  const areas = pts.map((pt,i) => {
-    if (!pt || !pts[i+1]) return '';
-    const [x1, y1] = pt;
-    const [x2, y2] = pts[i+1];
-    return 'M' + x1 + ' 136 L' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + ' V136 Z';
-  }).join(' ');
-  const empty = !pts.some(Boolean);
-  return <Card title="Focused hours" subtitle="Gaps mean no time was logged. Revision is included in practice.">
-    <Segmented options={series} value={metric} onChange={select}/>
-    <svg viewBox="0 0 350 164" className="mt-2 w-full" role="img" aria-label="Study time by date">
-      <defs>
-        <linearGradient id="hours-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="var(--color-physics)" stopOpacity=".32"/>
-          <stop offset="1" stopColor="var(--color-physics)" stopOpacity=".015"/>
-        </linearGradient>
-      </defs>
-      <path fill="url(#hours-fill)" d={areas}/>
-      {[0,.5,1].map(v => <g key={v}>
-        <line x1="34" x2="330" y1={y(v*max)} y2={y(v*max)} stroke="var(--color-line)"/>
-        <text x="27" y={y(v*max)+3} fill="var(--color-ink-2)" textAnchor="end" fontSize="9">{+(v*max/60).toFixed(1)}h</text>
-      </g>)}
-      {target > 0 && metric === 'minutes' && <line x1="34" x2="330" y1={y(target)} y2={y(target)} stroke="var(--color-warn)" strokeDasharray="4 4"/>}
-      {empty && <text x="180" y="67" textAnchor="middle" fill="var(--color-ink-2)" fontSize="10">No study time logged for this period</text>}
-      {!empty && <line x1={x(index)} x2={x(index)} y1="15" y2="136" stroke="var(--color-axis)"/>}
-      <path d={path} stroke="var(--color-physics)" strokeWidth="2.5" strokeLinejoin="round" fill="none"/>
-      {pts.map((pt,i) => <g className="cursor-pointer" key={i} onPointerEnter={() => setIndex(i)} onClick={() => setIndex(i)}>
-        {pt && <circle cx={pt[0]} cy={pt[1]} r={i===index ? 5 : 3} fill={i===index ? 'white' : 'var(--color-physics)'}/>}
-        {i % Math.max(1, Math.ceil(days.length / 7)) === 0 && <text x={x(i)} y="154" fill="var(--color-ink-2)" fontSize="10" textAnchor="middle">{days[i].date.slice(8)}</text>}
-        <rect x={x(i)-145/days.length} width={290/days.length} height="160" fill="transparent"/>
-      </g>)}
-    </svg>
-    <input aria-label="Inspect a study day" type="range" className="w-full" aria-valuetext={fmtDate(selected.date)} value={index} min="0" max={days.length-1} onChange={e => setIndex(+e.target.value)}/>
-    <Link className="mt-2 flex justify-between text-sm" to={'/day/' + selected.date}>
-      <span>{fmtDate(selected.date)} →</span>
-      <strong>{selected.minutes == null ? selected.rest ? 'Rest day' : 'Unrecorded' : duration(selected[metric])}</strong>
-    </Link>
-    {target > 0 && metric === 'minutes' && <p className="mt-1 text-xs text-warn">Daily target · {duration(target)}</p>}
+export function summarize(sessions, from, to) {
+  const daily = new Map(), subjects = new Map(), byType = new Map();
+  let total = 0;
+  function add(group, key, minutes) {
+    const row = group.get(key) || { minutes: 0, count: 0 };
+    row.minutes += minutes;
+    row.count++;
+    group.set(key, row);
+  }
+  for (const s of sessions) {
+    total += s.minutes;
+    add(daily, distance(from, s.date), s.minutes);
+    add(subjects, s.subject, s.minutes);
+    add(byType, s.type, s.minutes);
+  }
+  const days = distance(from, to) + 1;
+  // Keep long gaps at zero without drawing a separate SVG element for every empty day.
+  const indices = new Set(days <= 14 ? Array.from({ length: days }, (_, i) => i) : [0, days - 1]);
+  for (const i of daily.keys()) {
+    if (i > 0) indices.add(i - 1);
+    indices.add(i);
+    if (i < days - 1) indices.add(i + 1);
+  }
+  const points = [...indices].sort((a,b) => a-b).map(i => ({ i, minutes: 0, count: 0, ...daily.get(i) }));
+  return { from, days, daily, points, subjects, byType, total, count: sessions.length,
+    perDay: Math.round(total / days), perSession: sessions.length ? Math.round(total / sessions.length) : 0 };
+}
+
+function DailyChart({ stats, hours = false }) {
+  const [active, select] = useState(null);
+  const { from, days, points, daily } = stats;
+  const metric = hours ? 'minutes' : 'count';
+  const title = hours ? 'Study hours' : 'Study sessions';
+  const color = hours ? 'var(--color-accent)' : 'var(--color-physics)';
+  const peak = points.reduce((max,p) => Math.max(max, p[metric]), 0);
+  const step = hours ? Math.ceil(peak / 180) * 60 : Math.ceil(peak / 3);
+  const x = i => 32 + 312 * (i + 0.5) / days;
+  const y = v => 128 - v * 110 / (3 * step);
+  const width = Math.max(1, Math.min(26, 210 / days));
+  const path = points.map(p => x(p.i) + ' ' + y(p.minutes)).join(' L');
+  const ticks = Math.min(days, days <= 7 ? 7 : 5);
+  const index = active ?? days - 1;
+  const selected = daily.get(index);
+  const date = addDays(from, index);
+  const value = selected?.[metric] || 0;
+  const detail = hours ? duration(value) : countLabel(value);
+
+  function inspect(e) {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const position = (e.clientX - bounds.left) / bounds.width * 376;
+    select(Math.max(0, Math.min(days - 1, Math.floor((position - 32) * days / 312))));
+  }
+  function navigate(e) {
+    const next = { ArrowLeft:index-1, ArrowRight:index+1, ArrowUp:index+1, ArrowDown:index-1, Home:0, End:days-1 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    select(Math.max(0, Math.min(days-1,next)));
+  }
+  return <Card title={title}>
+    <div className="flex flex-wrap items-baseline justify-between gap-1 tabular">
+      <strong className="text-2xl font-semibold tracking-tight">{hours ? duration(stats.total) : stats.count}</strong>
+      <span className="text-sm text-ink-2">{hours ? duration(stats.perDay) + ' / day' : duration(stats.perSession) + ' / session'}</span>
+    </div>
+    <div className="relative mt-2 cursor-crosshair touch-pan-y rounded-lg" role="slider" tabIndex={0}
+      aria-label={title + ' by day'} aria-valuemin={1} aria-valuemax={days} aria-valuenow={index+1}
+      aria-valuetext={fmtLongDate(date) + ', ' + detail}
+      onKeyDown={navigate} onFocus={() => select(index)} onBlur={() => select(null)}
+      onPointerDown={inspect} onPointerMove={inspect} onPointerLeave={e => { if (e.pointerType === 'mouse') select(null); }}>
+      <svg className="w-full max-sm:[&_text]:text-[14px]" viewBox="0 0 376 158" aria-hidden="true">
+        {[0,1,2,3].map(n => <g key={n}>
+          <line x1="32" x2="344" y1={y(step*n)} y2={y(step*n)} stroke="var(--color-line)" strokeDasharray={n ? '4 4' : ''}/>
+          <text x="25" y={y(step*n)+4} textAnchor="end" fill="var(--color-ink-2)" fontSize="11">
+            {hours ? step*n/60 + 'h' : step*n}
+          </text>
+        </g>)}
+        {hours ? <>
+          <defs><linearGradient id="hours-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor={color} stopOpacity=".24"/><stop offset="1" stopColor={color} stopOpacity=".01"/>
+          </linearGradient></defs>
+          <path d={'M' + path + ' V128 H' + x(0) + ' Z'} fill="url(#hours-fill)"/>
+          <path d={'M' + path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round"/>
+          {days <= 14 && points.map(p => <circle key={p.i} cx={x(p.i)} cy={y(p.minutes)} r="3.5" fill={color}/>)}
+        </> : points.filter(p => p.count).map(p =>
+          <rect key={p.i} x={x(p.i)-width/2} y={y(p.count)} width={width} height={128-y(p.count)} rx={Math.min(width/3,4)} fill={color}/>)}
+        {active != null && <g>
+          <line x1={x(index)} x2={x(index)} y1="12" y2="128" stroke="var(--color-ink-2)" strokeDasharray="3 3"/>
+          <circle cx={x(index)} cy={y(value)} r="4" fill="var(--color-page)" stroke={color} strokeWidth="2"/>
+        </g>}
+        {Array.from({length:ticks},(_,n) => {
+          const i = ticks === 1 ? 0 : Math.round(n*(days-1)/(ticks-1));
+          const format = days <= 7 ? {weekday:'short'} : days > 365 ? {month:'short',year:'2-digit'} : {day:'numeric',month:'short'};
+          return <text key={i} x={x(i)} y="150" fontSize="11" fill="var(--color-ink-2)" textAnchor="middle">
+            {fmtDate(addDays(from,i),format)}
+          </text>;
+        })}
+      </svg>
+      {active != null && <div className="pointer-events-none absolute top-0 rounded-lg border border-line bg-page px-2 py-1 text-xs shadow"
+        style={index < days/2 ? {right:0} : {left:0}}>{fmtLongDate(date)} · {detail}</div>}
+    </div>
   </Card>;
 }
 
-export default function Analytics() {
-  const [range, change] = useState('7');
-  const today = todayStr();
-  const count = range === 'month' ? +today.slice(8) : +range;
-  const start = addDays(today, 1-count);
-  const logs = useDays(count < 7 ? addDays(today,-6) : start, today);
-  const settings = useSettings();
-  const dashboard = useDashboard();
-  const plan = useSchedule();
-  const error = logs.error || settings.error || dashboard.error || plan.error;
-  if (error) return <ErrorBox error={error}/>;
-  if (!logs.data || !settings.data || !dashboard.data || !plan.data) return <Loading/>;
-  const prefs = settings.data;
-  const days = Array.from({length:count}, (_,i) => {
-    const date = addDays(start,i);
-    const rest = new Date(date+'T00:00:00Z').getUTCDay() === prefs.restDay;
-    return { date, rest, ...logs.data.find(d => d.date === date) };
-  });
-  const complete = days.filter(d => SUBJECTS.every(s => (d.lecturesBySubject?.[s.id] || 0) >= prefs.lecturesPerSubject)
-    && d.practiceDone >= prefs.practiceSessions);
-  const lastWeek = logs.data.filter(d => d.minutes != null && d.date >= addDays(today,-6));
-  const stats = [
-    ['Logged time',duration(sum(days,'minutes'))],
-    ['Last 7 days · logged days',lastWeek.length ? duration(Math.round(sum(lastWeek,'minutes')/lastWeek.length)) + ' avg' : '—'],
-    ['Daily targets met',complete.filter(d=>!d.rest).length + '/' + days.filter(d=>!d.rest).length],
-    ['Questions correct',sum(days,'correct') + '/' + sum(days,'attempted') + ' · ' + percent(sum(days,'correct'),sum(days,'attempted'))],
-  ];
+function Breakdown({ title, rows, values, total }) {
   return <div className="space-y-4">
-    <div className="flex items-center justify-between"><h1>Analytics</h1><Link className="text-sm underline" to="/history">History calendar</Link></div>
-    <Segmented options={[{id:'7',label:'7 days'},{id:'30',label:'30 days'},{id:'month',label:'This month'}]} value={range} onChange={change}/>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{stats.map(([name,value]) => <Card key={name}>
-      <p className="text-xs text-ink-2">{name}</p><p className="mt-1 text-lg font-semibold tabular">{value}</p>
-    </Card>)}</div>
-    <div className="grid items-start gap-4 min-[900px]:grid-cols-[1.4fr_1fr]">
-    <div className="space-y-4">
-    <Chart key={range + today} days={days} target={prefs.targetMinutes}/>
-    <Card title="Study balance" subtitle="Time and accuracy for the selected period">
-      {SUBJECTS.map(s => {
-        const entries = days.map(d => d.subjectStats?.[s.id] || {});
-        const minutes = sum(entries,'minutes');
-        return <div key={s.id} className="mb-3 space-y-2 text-sm">
-          <div className="flex justify-between"><SubjectLabel id={s.id}/><span>{duration(minutes)} · {percent(sum(entries,'correct'),sum(entries,'attempted'))} correct</span></div>
-          <ProgressBar value={minutes} max={sum(days,'minutes')} color={s.color} label={s.label + ' share'}/>
-        </div>;
-      })}
-      <p className="text-xs text-ink-2">Current streak {dashboard.data.streak.current} days · Best {dashboard.data.streak.longest} · {sum(days,'practiceDone')} practice sessions</p>
-    </Card>
+    <h2 className="font-semibold">{title}</h2>
+    {rows.filter(r => values.has(r.id)).map(r => {
+      const { count, minutes } = values.get(r.id);
+      return <div key={r.id} className="space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
+          <span>{r.label}</span>
+          <span className="tabular"><span className="mr-3 text-xs text-ink-2">{countLabel(count)}</span>{duration(minutes)}</span>
+        </div>
+        <ProgressBar value={minutes} max={total} color={r.color || 'var(--color-accent)'} height={5} label={r.label + ' minutes'}/>
+      </div>;
+    })}
+  </div>;
+}
+
+function Report({ from, to }) {
+  const { data, error, refetch } = useSessionStats(from, to);
+  if (error) return <ErrorBox error={error} onRetry={refetch}/>;
+  if (!data) return <Loading/>;
+  if (!data.length) return <Card className="py-12 text-center">
+    <p className="font-medium">No sessions logged for these dates.</p>
+    <Link className="mt-2 inline-block text-sm underline" to="/today">Log a session in Today</Link>
+  </Card>;
+  const stats = summarize(data, from, to);
+  return <>
+    <div className="grid gap-4 md:grid-cols-2">
+      <DailyChart stats={stats} hours/>
+      <DailyChart stats={stats}/>
     </div>
-    <div className="space-y-4">
-    <Card title="Lecture forecast" subtitle="Pace uses the last 14 calendar days. Ideal dates follow the current schedule.">
-      {dashboard.data.subjects.map(s => {
-        const remaining = plan.data.rows.filter(r => r.subject === s.subject && !r.done && !r.needsConfirmation);
-        const end = remaining.map(r => r.date).sort().at(-1);
-        return <div key={s.subject} className="mt-3 text-sm">
-          <div className="flex justify-between"><SubjectLabel id={s.subject}/><span>{s.totalLectures-s.doneLectures} left</span></div>
-          <p className="mt-1 text-xs text-ink-2">Ideal {remaining.some(r => !r.date) ? 'incomplete' : fmtLongDate(end) || '—'} · At {s.pace}/day {fmtLongDate(s.projectedFinish) || '—'} · Need {s.requiredPace ?? '—'}/day</p>
-        </div>;
-      })}
+    <Card className="grid gap-6 md:grid-cols-2 md:gap-10">
+      <Breakdown title="By subject" rows={SUBJECTS} values={stats.subjects} total={stats.total}/>
+      <Breakdown title="By type" rows={types} values={stats.byType} total={stats.total}/>
     </Card>
-    <Card className="max-h-[30rem] overflow-y-auto" title="Daily breakdown" subtitle="Lectures · practice · logged time">
-      {days.slice().reverse().map(d => <Link key={d.date} to={'/day/' + d.date} className="flex justify-between py-2 text-sm">
-        <span>{fmtDate(d.date)} {d.rest && '· Rest'}</span>
-        <span>{d.lectures || 0}L · {d.practiceDone || 0}P · {d.minutes == null ? '—' : duration(d.minutes)}</span>
-      </Link>)}
-    </Card>
+  </>;
+}
+
+export default function Analytics() {
+  const today = todayStr();
+  const [range, setRange] = useState('7');
+  const [start, setStart] = useState(() => addDays(today,-6));
+  const [end, setEnd] = useState(today);
+  const from = range === 'custom' ? start : range === 'month' ? today.slice(0,8)+'01' : addDays(today,1-Number(range));
+  const to = range === 'custom' ? end : today;
+  const error = !isDateStr(from) || !isDateStr(to) ? 'Choose a start and end date.'
+    : from > to ? 'Start date must be on or before the end date.'
+    : to > today ? 'Choose dates up to today.' : null;
+  return <div className="mx-auto max-w-5xl space-y-4">
+    <div className="flex items-center justify-between">
+      <h1>Analytics</h1>
+      <Link className="text-sm underline" to="/history">History</Link>
     </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full md:max-w-sm max-sm:[&_button]:flex-auto"><Segmented options={ranges} value={range} onChange={setRange}/></div>
+      {range === 'custom' ? <div className="grid w-full grid-cols-2 gap-3 text-sm text-ink-2 md:w-auto">
+        <label>From<input className="field mt-1" type="date" max={today} value={start} onChange={e => setStart(e.target.value)}/></label>
+        <label>To<input className="field mt-1" type="date" max={today} value={end} onChange={e => setEnd(e.target.value)}/></label>
+      </div> : <p className="text-sm text-ink-2">{from === to ? fmtLongDate(to) : fmtLongDate(from) + ' – ' + fmtLongDate(to)}</p>}
     </div>
+    {error ? <p role="alert" className="text-sm text-warn">{error}</p> : <Report key={from+to} from={from} to={to}/>}
   </div>;
 }

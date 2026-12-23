@@ -6,6 +6,8 @@ export const SUBJECTS = [
 ];
 export const SUBJECT = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
 
+export const SESSION_TYPES = { lecture: 'Lecture', practice: 'Practice', revision: 'Revision', test: 'Test', other: 'Other' };
+
 export const STAGES = [
   { id: 'classNotes', label: 'Class notes', short: 'Notes' },
   { id: 'sheet', label: 'Practice', short: 'Practice', counts: true },

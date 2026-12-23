@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { SUBJECTS } from '../lib/constants.js';
+import { SUBJECTS, SESSION_TYPES as types } from '../lib/constants.js';
+import { duration } from '../lib/dates.js';
 import { saveSession, useApiMutation } from '../lib/queries.js';
 import { Button, Card, ErrorBox, SubjectLabel } from './ui.jsx';
 
-const types = { lecture: 'Lecture', practice: 'Practice', revision: 'Revision', test: 'Test', other: 'Other' };
 const blank = { start: '', end: '', subject: '', topic: '', type: 'lecture' };
-
-function duration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  return hours ? hours + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '') : minutes + 'm';
-}
 
 function SessionEditor({ initial, day, close }) {
   const editor = useRef(null);

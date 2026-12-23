@@ -16,6 +16,7 @@ test('student and mentor routes render with saved data', async t => {
   const { default: App } = await vite.ssrLoadModule('/src/App.jsx');
   const { AuthProvider } = await vite.ssrLoadModule('/src/lib/auth.jsx');
   const { todayStr, addDays } = await vite.ssrLoadModule('/src/lib/dates.js');
+  const { summarize } = await vite.ssrLoadModule('/src/pages/Analytics.jsx');
   const date = todayStr();
   const query = new QueryClient({defaultOptions:{queries:{retry:false}}});
   const set = (key,value) => query.setQueryData(key,value);
@@ -47,6 +48,23 @@ test('student and mentor routes render with saved data', async t => {
   set(['changes'],{changes:[]});
   set(['study','demo'],[]);
   query.setQueryDefaults(['days'],{initialData:[]});
+  const statsKey = ['sessionStats',addDays(date,-6),date];
+  const sessions = [
+    {date,subject:'maths',type:'lecture',minutes:90},
+    {date,subject:'physics',type:'practice',minutes:75},
+    {date:addDays(date,-6),subject:'maths',type:'test',minutes:45},
+  ];
+  const summary = summarize(sessions,statsKey[1],date);
+  assert.equal(summary.total,210);
+  assert.equal(summary.days,7);
+  assert.equal(summary.perDay,30);
+  assert.equal(summary.perSession,70);
+  assert.deepEqual(summary.subjects.get('maths'),{minutes:135,count:2});
+  assert.deepEqual(summary.byType.get('test'),{minutes:45,count:1});
+  assert.deepEqual(summary.daily.get(6),{minutes:165,count:2});
+  assert.deepEqual(summary.points.map(p=>p.minutes),[45,0,0,0,0,0,165]);
+  assert.equal(summarize([],date,date).perSession,0);
+  assert.equal(summarize(sessions.slice(0,2),date,date).perDay,165);
   globalThis.window = { matchMedia: () => ({matches:false}) };
   function render(path) {
     return renderToString(h(QueryClientProvider,{client:query},
@@ -55,10 +73,11 @@ test('student and mentor routes render with saved data', async t => {
   globalThis.localStorage = { getItem: () => null };
   assert.match(render('/'), /Show password/);
   for (const role of ['student','viewer']) {
+    set(statsKey,sessions);
     globalThis.localStorage = {getItem: key => key === 'jee.token' ? 'demo' : key === 'jee.user' ? JSON.stringify({id:'demo',role,name:'Demo'}) : null};
     for (const [path,label] of Object.entries({
       '/home':'Weekly review','/today':'Study sessions','/schedule':'Ideal schedule','/syllabus':'Earlier work',
-      '/chapter/demo':'Exam practice','/analytics':'Focused hours','/review':'Weekly review',
+      '/chapter/demo':'Exam practice','/analytics':'Study hours','/review':'Weekly review',
       '/tasks':'All tasks','/baseline':'Earlier work','/history':'History','/settings':'Settings',
     })) {
       const markup = render(path);
@@ -92,7 +111,13 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(render('/schedule?view=Month&date=2027-02-20'), /February 2027/);
     assert.match(render('/syllabus?s=physics&filter=Complete'), /No matching chapters/);
     assert.match(render('/syllabus?s=physics&filter=Ongoing'), /Kinematics/);
-    assert.match(render('/analytics'), /No study time logged/);
+    const report = render('/analytics');
+    for (const label of ['Study sessions by day','Study hours by day','Custom','3h 30m','1h 10m / session','30m / day','By subject','By type','Test']) {
+      assert.ok(report.includes(label),label);
+    }
+    assert.doesNotMatch(report,/accuracy|correct|forecast|pace uses|target|streak|daily breakdown/i);
+    set(statsKey,[]);
+    assert.match(render('/analytics'), /No sessions logged/);
   }
   query.clear();
 });

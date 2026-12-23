@@ -18,6 +18,13 @@ export const useDays = (from, to) =>
     queryFn: () => api(`/daily?from=${from}&to=${to}`).then((r) => r.days),
   });
 
+export const useSessionStats = (from, to) =>
+  useQuery({
+    queryKey: ['sessionStats', from, to],
+    queryFn: () => api(`/daily/sessions?from=${from}&to=${to}`).then(r => r.sessions),
+    staleTime: 0,
+  });
+
 export const useSettings = () =>
   useQuery({ queryKey: ['settings'], queryFn: () => api('/settings').then((r) => r.settings) });
 
