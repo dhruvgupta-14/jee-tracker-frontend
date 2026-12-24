@@ -42,7 +42,11 @@ Both accounts start on Today. The profile opens the hours goal, weekly rest day,
 
 Lecture estimates follow the rolling schedule. Core completion includes all lectures, practice and short notes. JEE Main and Advanced PYQs have independent statuses. Existing combined PYQ records remain unchanged.
 
-Use **Add session** to enter start, end, subject, type and topic. Sessions are editable and cannot overlap or cross midnight. The first timed session on a date replaces older minute estimates in totals for that date. Removing the last session restores them. Mark lectures manually in **Syllabus**. Dated **History** entries also give access to old practice records, notes and comments.
+In **Syllabus**, open a chapter and use **Edit total** to add or remove lectures at the end. The schedule updates automatically. Saved completions and notes are protected. Mark lectures manually.
+
+In **Today**, choose a start time and tap **Start session**. The running session survives reloads. Choose **Finish**, check the end time, fill in the subject, type and topic, then save. Use **Add session** for completed work. Sessions are editable and cannot overlap or cross midnight. Today links to unfinished entries from earlier dates.
+
+The first timed session on a date replaces older minute estimates in totals for that date. Removing the last session restores them. Dated **History** entries also give access to old practice records, notes and comments.
 
 Analytics uses timed study sessions exclusively. Average time per day includes all calendar days in the selected range, including days with no sessions. Average session duration divides total minutes by the session count. Earlier time estimates remain available in History.
 

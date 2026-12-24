@@ -8,7 +8,8 @@ export const useChapter = (id) =>
   useQuery({ queryKey: ['chapter', id], queryFn: () => api(`/chapters/${id}`).then((r) => r.chapter) });
 
 export const useDay = (date) =>
-  useQuery({ queryKey: ['day', date], queryFn: () => api(`/daily/${date}`).then((r) => r.day) });
+  useQuery({ queryKey: ['day', date], queryFn: () => api(`/daily/${date}`).then((r) => r.day),
+    refetchInterval: 60_000 });
 
 export const useDays = (from, to) =>
   useQuery({
@@ -59,6 +60,11 @@ export const setLecture = ({ chapterId, no, ...body }) =>
 
 export const setStage = ({ chapterId, stage, ...body }) =>
   api(`/chapters/${chapterId}/stages/${stage}`, { method: 'PUT', body });
+
+export const changeActiveSession = ({ date, id, start }) =>
+  api(`/daily/${date}/active-session` + (id ? '/' + id : ''), {
+    method: id ? 'DELETE' : 'POST', body: id ? undefined : { start },
+  });
 
 export const saveSession = ({ date, id, remove, ...body }) =>
   api(`/daily/${date}/sessions` + (id ? '/' + id : ''), {

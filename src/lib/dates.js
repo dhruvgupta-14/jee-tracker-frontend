@@ -1,5 +1,20 @@
 export const TZ = import.meta.env.VITE_TIMEZONE || 'Asia/Kolkata';
 
+const clock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+export const clockTime = () => clock.format(new Date());
+
+export function elapsedTime(start, now, startSecond = 0) {
+  const seconds = time => {
+    const [h, m, s = 0] = time.split(':').map(Number);
+    return h * 3600 + m * 60 + s;
+  };
+  const elapsed = Math.max(0, seconds(now) - seconds(start) - startSecond);
+  return [Math.floor(elapsed / 3600), Math.floor(elapsed / 60) % 60, elapsed % 60]
+    .map(n => String(n).padStart(2, '0')).join(':');
+}
+
 export function todayStr() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: TZ,
