@@ -5,6 +5,7 @@ import { PRACTICE_TYPES } from '../lib/constants.js';
 import { duration, fmtDate, isDateStr, todayStr } from '../lib/dates.js';
 import { Card, ErrorBox, Loading, SubjectLabel } from '../components/ui.jsx';
 import StudySessions from '../components/StudySessions.jsx';
+import SleepLog from '../components/SleepLog.jsx';
 
 function LectureList({ date, today, schedule }) {
   const { data: plan, error, refetch } = schedule;
@@ -51,6 +52,7 @@ export default function Day() {
     {day.error && <ErrorBox error={day.error} onRetry={day.refetch}/>}
     {day.isLoading && <Loading/>}
     {day.data && <StudySessions key={date} day={day.data} today={date === today}/>}
+    {day.data && <SleepLog key={'sleep-'+date} date={date} entries={day.data.sleep}/>}
     {requested && day.data && <HistoryDetails key={'history-'+date} day={day.data}/>}
   </div>;
 }

@@ -32,11 +32,11 @@ Updates arrive automatically when you redeploy.
 
 | Page | What it shows |
 |---|---|
-| Today | Lecture suggestions, study sessions, daily total and optional hours goal |
+| Today | Lecture suggestions, study sessions, daily total, optional hours goal and sleep log |
 | Schedule | Weekly lecture plan with calendar navigation, watched lectures, live links and catch-up recordings |
 | Syllabus | Remaining lectures, estimated finish, chapter progress and Earlier work |
 | To-do | Shared checklist, optional subjects, due dates and the mentor message |
-| Analytics | Hours, session counts, breakdowns by subject and type, and History |
+| Analytics | Study hours and sessions, sleep chart and History |
 
 Both accounts start on Today. The profile opens the hours goal, weekly rest day, Class 11 target date and logout. Both accounts can edit progress. The mentor can share or clear a message in To-do. Checking a task adds no lecture completions or minutes.
 
@@ -48,7 +48,9 @@ In **Today**, choose a start time and tap **Start session**. The running session
 
 The first timed session on a date replaces older minute estimates in totals for that date. Removing the last session restores them. Dated **History** entries also give access to old practice records, notes and comments.
 
-Analytics uses timed study sessions exclusively. Average time per day includes all calendar days in the selected range, including days with no sessions. Average session duration divides total minutes by the session count. Earlier time estimates remain available in History.
+Study analytics uses timed study sessions exclusively. Average time per day includes all calendar days in the selected range, including days with no sessions. Average session duration divides total minutes by the session count. Earlier time estimates remain available in History.
+
+Choose **Add sleep** on Today or open the wake-up date from History. For **Night**, a start time later than the wake-up time means the previous evening. **Nap** stays on the same date. Both accounts can edit and delete entries. The sleep chart leaves missing days blank. All three sleep averages use the number of days with at least one entry, so a night-only day contributes zero nap minutes. The count above 10 hours uses the sum of all entries on each wake-up date.
 
 Run `node --test test/render.test.js` to render student and mentor routes with fixtures. Run `npm run build` to check the production PWA.
 

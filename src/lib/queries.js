@@ -66,6 +66,12 @@ export const changeActiveSession = ({ date, id, start }) =>
     method: id ? 'DELETE' : 'POST', body: id ? undefined : { start },
   });
 
+export const saveSleep = ({ date, id, remove, ...body }) =>
+  api(`/daily/${date}/sleep` + (id ? '/' + id : ''), {
+    method: remove ? 'DELETE' : id ? 'PUT' : 'POST',
+    body: remove ? undefined : body,
+  });
+
 export const saveSession = ({ date, id, remove, ...body }) =>
   api(`/daily/${date}/sessions` + (id ? '/' + id : ''), {
     method: remove ? 'DELETE' : id ? 'PUT' : 'POST',

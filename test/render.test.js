@@ -20,7 +20,7 @@ test('student and mentor routes render with saved data', async t => {
   assert.equal(elapsedTime('11:44','11:44:34',34),'00:00:00');
   assert.equal(elapsedTime('11:44','11:45:02',34),'00:00:28');
   assert.equal(elapsedTime('10:00','09:59:59'),'00:00:00');
-  const { summarize } = await vite.ssrLoadModule('/src/pages/Analytics.jsx');
+  const { summarize, summarizeSleep } = await vite.ssrLoadModule('/src/pages/Analytics.jsx');
   const date = todayStr();
   const query = new QueryClient({defaultOptions:{queries:{retry:false}}});
   const set = (key,value) => query.setQueryData(key,value);
@@ -53,6 +53,19 @@ test('student and mentor routes render with saved data', async t => {
   set(['study','demo'],[]);
   query.setQueryDefaults(['days'],{initialData:[]});
   const statsKey = ['sessionStats',addDays(date,-6),date];
+  const sleepKey = ['days',statsKey[1],date];
+  const sleepLogs = [
+    {date:addDays(date,-2),sleep:{night:600,nap:0}},
+    {date:yesterday,sleep:null},
+    {date,sleep:{night:510,nap:120}},
+  ];
+  const sleep = summarizeSleep(sleepLogs,statsKey[1],date);
+  assert.equal(sleep.average,615);
+  assert.equal(sleep.night,555);
+  assert.equal(sleep.nap,60);
+  assert.equal(sleep.over,1);
+  assert.deepEqual(sleep.points.map(p=>p.i),[4,6]);
+  assert.equal(summarizeSleep([],date,date).average,null);
   const sessions = [
     {date,subject:'maths',type:'lecture',minutes:90},
     {date,subject:'physics',type:'practice',minutes:75},
@@ -119,7 +132,18 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(day, /2h 45m/);
     assert.match(day, /Edit Trigonometry at 08:00/);
     assert.match(day, /Centre of mass/);
-    assert.equal(day.match(/<section/g)?.length,2);
+    assert.equal(day.match(/<section/g)?.length,3);
+    assert.match(day,/Add sleep/);
+    set(['day',date],{...savedDay,sleep:[
+      {id:'n',type:'night',start:'23:00',end:'07:30',minutes:510},
+      {id:'p',type:'nap',start:'14:00',end:'16:00',minutes:120},
+    ]});
+    const slept = render('/today');
+    assert.match(slept,/10h 30m.*total/);
+    assert.match(slept,/Edit Night at 23:00/);
+    assert.match(slept,/Edit Nap at 14:00/);
+    assert.match(slept,/2h 45m/);
+    set(['day',date],savedDay);
     assert.doesNotMatch(day, /Example task|Daily progress|Mark lecture|Practice records|Day note|Comments|Start timer|Weekly guidance/);
     const todo = render('/tasks');
     assert.match(todo, /type="checkbox" aria-label="Example task"/);
@@ -155,7 +179,16 @@ test('student and mentor routes render with saved data', async t => {
     }
     assert.doesNotMatch(report,/accuracy|correct|forecast|pace uses|target|streak|daily breakdown/i);
     set(statsKey,[]);
-    assert.match(render('/analytics'), /No sessions logged/);
+    set(sleepKey,sleepLogs);
+    const sleepOnly = render('/analytics');
+    assert.match(sleepOnly, /No sessions logged/);
+    assert.match(sleepOnly,/Sleep hours by day/);
+    assert.match(sleepOnly,/Days over 10h/);
+    assert.match(sleepOnly,/10h 15m/);
+    assert.match(sleepOnly,/stroke-dasharray="2 3"/);
+    assert.match(sleepOnly,/<path d="M[^"]+ M[^"]+" fill="none"/);
+    set(sleepKey,[]);
+    assert.match(render('/analytics'),/No sleep logged/);
   }
   query.clear();
 });
