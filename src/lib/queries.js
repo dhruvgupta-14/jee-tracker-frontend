@@ -51,6 +51,9 @@ export function useApiMutation(fn, { onSuccess } = {}) {
   });
 }
 
+export const setLectureCount = ({ chapterId, ...body }) =>
+  api(`/chapters/${chapterId}/lecture-count`, { method: 'PUT', body });
+
 export const setLecture = ({ chapterId, no, ...body }) =>
   api(`/chapters/${chapterId}/lectures/${no}`, { method: 'PUT', body });
 

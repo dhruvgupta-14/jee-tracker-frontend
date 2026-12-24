@@ -110,6 +110,7 @@ test('student and mentor routes render with saved data', async t => {
     assert.match(day,/Goal .*3h/);
     assert.match(render('/chapter/demo?lecture=2'), /Watched on/);
     const chapter = render('/chapter/demo');
+    assert.match(chapter,/Edit total/);
     assert.match(chapter,/JEE Advanced PYQs/);
     assert.doesNotMatch(chapter,/Class notes|Exam practice|Mistake|Retry/);
     assert.match(render('/syllabus'),/Lectures left/);
